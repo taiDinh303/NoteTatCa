@@ -56,6 +56,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public TestClock Clock { get; } = new();
     public TestEmailSender Email { get; } = new();
     public int AuthLimit { get; set; } = 1000;
+    public string EnvironmentName { get; set; } = "Testing";
     public Action<IServiceCollection>? ConfigureExtra { get; set; }
     public Guid A { get; private set; }
     public Guid B { get; private set; }
@@ -108,10 +109,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         }
         await db.SaveChangesAsync();
     }
-    public async Task<(HttpClient Client, JsonElement Session)> LoginAsync(string email = "a@example.test")
+    public async Task<(HttpClient Client, JsonElement Session)> LoginAsync(string email = "a@example.test", bool rememberMe = false)
     {
         var client = CreateClient();
-        var response = await client.PostAsJsonAsync("/api/v1/auth/login", new { email, password = Password });
+        var response = await client.PostAsJsonAsync("/api/v1/auth/login", new { email, password = Password, rememberMe });
         var data = await Data(response); client.DefaultRequestHeaders.Authorization = new("Bearer", data.GetProperty("token").GetString());
         return (client, data);
     }

@@ -91,6 +91,7 @@ public static class StartupConfiguration
                 if (string.IsNullOrWhiteSpace(config["Supabase:ServiceKey"]) && string.IsNullOrWhiteSpace(config["Supabase:Service_Key"]))
                     errors.Add("SUPABASE__SERVICEKEY is required for the Supabase Storage provider (legacy SERVICE_KEY remains supported).");
             }
+            if (ReadFlag(config, "Swagger:Enabled", errors)) errors.Add("SWAGGER__ENABLED must be false in Production; API surface discovery is a development aid only.");
         }
         if (errors.Count != 0)
             throw new InvalidOperationException("CONFIGURATION_INVALID: fix the following keys before starting:\n - " + string.Join("\n - ", errors));

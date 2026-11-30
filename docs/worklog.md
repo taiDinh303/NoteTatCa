@@ -1,3 +1,14 @@
+## Security audit toàn bộ (method cloudflare/security-audit-skill) — 2026-11-30
+
+- Yêu cầu: đọc docs, tham khảo repo `cloudflare/security-audit-skill` (6 phases: reconnaissance → coverage-led hunting → validation → structured output → record verification → target-neutral reporting), áp dụng audit + chấm điểm theo tiêu chuẩn cho project, liệt kê cải thiện.
+- **Scope**: static review + trace source→sink trên `ntc_aspnet` (AuthConfiguration, StartupConfiguration, RequestPolicies, AuthService, OtpService, NoteVaultService, GoogleIdentityValidator, AccountRules, ContentRules, Exception/Telemetry middleware, V1 + legacy controllers) và `ntc_react` (http.ts, auth.ts/SessionVault, offlineStore, ReadOnlyContent, vercel.json, package.json), CI (2 workflows), Dockerfile, render.yaml, deploy/project.json. Không chạy dynamic/pentest.
+- **Kết quả**: 5 confirmed (F-001 refresh token vĩnh viễn = `ExpiresAt 9999-12-31` trong `AuthService.IssueSession`, medium; F-002 enumeration qua error code login, low; F-003 confirm-email-change GET + token trong query, low; F-004 backup/restore chưa có = availability, medium; F-005 HSTS/CSP chưa có ở production, low), 5 needs_validation (F-006 idempotency NoteService, F-007 legacy role controllers, F-008 SessionVault dùng localStorage hay sessionStorage, F-009 Supabase ServiceKey chưa có code dùng, F-010 Swagger:Enabled không bị chặn ở Production), 6 rejected (SQLi, stored XSS, prototype pollution, CSRF, open redirect, OTP brute force), 6 hardening notes (breach check, DataProtection keys, alerting, E2EE đã DEC-032, 10 lỗi test baseline, guest transfer).
+- **Điểm (nghiêm khắc, mốc ASVS L2)**: ~75/100 — ASVS L1 đạt, L2 đạt ~70%. OWASP Top 10: 5/10 category pass, 5 partial (A03/A04/A05/A07/A09), SSRF N/A.
+- **P0 đề xuất**: (1) refresh token expiry 7d/30d theo rememberMe, (2) backup/restore job (gộp TASK-020), P1: HSTS+CSP Report-Only, confirm-email-change → POST, chốt F-006…F-010. P2: Swagger prod guard, DataProtection keys, breach check, alerting.
+- **Không sửa code** theo đúng quy ước docs (nhiệm vụ docs/audit chỉ ghi outcome; code là task riêng cần owner duyệt).
+- Validation: bằng chứng là trích dẫn source (không chạy test/build). Báo cáo đầy đủ: `.agnes/artifacts/research/20261130_2/deep_research/20261130-2-notetatca-security-audit-2026-11-30.md`.
+- Phạm vi: entry này; không sửa source.
+
 ## Pre-select label đang mở khi tạo note mới (frontend) — 2026-11-30
 
 - Chủ dự án (ảnh UI: đang ở label `Email` → bấm **New**): khi tạo note mới từ trang label, note không tự gắn label đó; người dùng quên label → note không hiện ở label, phải quay `All notes`. Mong: tự gắn label đang mở khi bấm New (vẫn có thể gỡ bằng nút × trên chip label).

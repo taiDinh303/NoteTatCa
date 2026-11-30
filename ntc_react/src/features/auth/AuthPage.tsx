@@ -155,11 +155,11 @@ export default function AuthPage({ mode }: { mode: Mode }) {
       newEmail = params.get("newEmail");
     if (!userId || !token || !newEmail) return;
     void api
-      .request(
-        "/auth/confirm-email-change?" +
-          new URLSearchParams({ userId, token, newEmail }),
-        { authenticated: false },
-      )
+      .request("/auth/confirm-email-change", {
+        method: "POST",
+        body: { userId, token, newEmail },
+        authenticated: false,
+      })
       .then(() => {
         setSuccess(
           tr(

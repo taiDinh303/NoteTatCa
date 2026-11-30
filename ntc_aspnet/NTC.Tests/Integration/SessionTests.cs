@@ -93,6 +93,7 @@ public sealed class SessionTests
     {
         using var f=new ApiFactory();await f.InitializeAsync();using var c=f.CreateClient();
         for(var i=0;i<5;i++)Assert.Equal(HttpStatusCode.Unauthorized,(await c.PostAsJsonAsync("/api/v1/auth/login",new{email="a@example.test",password="wrong"})).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden,(await c.PostAsJsonAsync("/api/v1/auth/login",new{email="a@example.test",password=ApiFactory.Password})).StatusCode);
+        // F-002: a locked account fails with the same 401 as a wrong password (no enumeration signal).
+        Assert.Equal(HttpStatusCode.Unauthorized,(await c.PostAsJsonAsync("/api/v1/auth/login",new{email="a@example.test",password=ApiFactory.Password})).StatusCode);
     }
 }

@@ -69,6 +69,7 @@ public sealed class StartupConfigurationTests
     [InlineData("Seed:Enabled","true")]
     [InlineData("DatabaseInitialization:Enabled","true")]
     [InlineData("DemoAccounts:Enabled","true")]
+    [InlineData("Swagger:Enabled","true")]
     [InlineData("BackgroundJobs:Enabled","not-a-boolean")]
     [InlineData("Storage:Provider","typo-provider")]
     public void Production_rejects_invalid_urls_and_unsafe_operation_flags(string key,string value)

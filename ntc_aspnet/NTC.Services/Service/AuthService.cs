@@ -56,16 +56,23 @@ public sealed class AuthService(IUnitOfWork work, ICurrentUser actor, TimeProvid
         if (identifier.Length > 256 || string.IsNullOrEmpty(model.Password) || model.Password.Length > 1024) throw DomainErrors.Unauthorized();
         var user = await users.FindByEmailAsync(identifier);
         if (user == null && model.Email == null) user = await users.FindByNameAsync(identifier); // Razor compatibility only.
-        if (user == null) throw DomainErrors.Unauthorized();
+        if (user == null)
+        {
+            // Same 401 as a wrong password so the response does not reveal which
+            // accounts exist (enumeration hardening, F-002).
+            throw DomainErrors.Unauthorized();
+        }
         if (!await users.CheckPasswordAsync(user, model.Password))
         {
             if (!user.IsLocked && user.DeletedTime == null && !(user.LockoutEnd > UtcNow))
                 SessionSecurity.RequireSuccess(await users.AccessFailedAsync(user));
             throw DomainErrors.Unauthorized();
         }
-        RequireActive(user);
+        // Locked, deleted or unconfirmed accounts fail with the same 401 as a wrong password.
+        if (user.IsLocked || user.DeletedTime != null || user.LockoutEnd > UtcNow || !user.EmailConfirmed)
+            throw DomainErrors.Unauthorized();
         SessionSecurity.RequireSuccess(await users.ResetAccessFailedCountAsync(user));
-        return await InTransactionAsync(() => IssueSession(user));
+        return await InTransactionAsync(() => IssueSession(user, rememberMe: model.RememberMe));
     }
     public async Task SendEmailConfirmationAsync(string email)
     {
@@ -117,12 +124,17 @@ public sealed class AuthService(IUnitOfWork work, ICurrentUser actor, TimeProvid
         if (!await users.CheckPasswordAsync(user, model.Password)) throw DomainErrors.Unauthorized();
         return true;
     }
-    private async Task<AuthResponseModelView> IssueSession(ApplicationUser user, Guid? family = null)
+    // Refresh lifetime is bounded: 7 days by default, 30 days when the client asks
+    // to be remembered. A rotation inherits the current session's absolute expiry so
+    // repeated refreshes never extend the family lifetime indefinitely.
+    private async Task<AuthResponseModelView> IssueSession(ApplicationUser user, Guid? family = null,
+        DateTimeOffset? expiresAt = null, bool rememberMe = false)
     {
         RequireActive(user); var now = UtcNow;
+        var lifetime = expiresAt ?? now.AddDays(rememberMe ? 30 : 7);
         var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
         var session = new RefreshSession { UserId = user.Id, FamilyId = family ?? Guid.NewGuid(), TokenHash = Hash(token),
-            SecurityStamp = user.SecurityStamp ?? "", CreatedAt = now, ExpiresAt = new DateTimeOffset(9999, 12, 31, 0, 0, 0, TimeSpan.Zero) };
+            SecurityStamp = user.SecurityStamp ?? "", CreatedAt = now, ExpiresAt = lifetime };
         await Repository<RefreshSession>().InsertAsync(session); await UnitOfWork.SaveAsync();
         var roleNames = await users.GetRolesAsync(user); var profile = await Repository<UserInfo>().Entities.FirstOrDefaultAsync(x => x.Id == user.Id);
         var expires = now.AddMinutes(Math.Clamp(config.GetValue<int?>("Jwtsettings:ExpirationMinutes") ?? 15, 1, 60));
@@ -154,7 +166,9 @@ public sealed class AuthService(IUnitOfWork work, ICurrentUser actor, TimeProvid
             var user = await users.FindByIdAsync(session.UserId.ToString()) ?? throw DomainErrors.Unauthorized();
             RequireActive(user); if (session.SecurityStamp != user.SecurityStamp) throw DomainErrors.Unauthorized();
             session.RevokedAt = UtcNow;
-            var response = await IssueSession(user, session.FamilyId);
+            // Rotation inherits the session's absolute expiry so refreshes never
+            // extend the family lifetime beyond the original remember-me window.
+            var response = await IssueSession(user, session.FamilyId, expiresAt: session.ExpiresAt);
             var replacementHash = Hash(response.RefreshToken);
             session.ReplacedById = await Repository<RefreshSession>().Entities.Where(x => x.TokenHash == replacementHash).Select(x => x.Id).SingleAsync();
             await UnitOfWork.SaveAsync();

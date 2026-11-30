@@ -196,7 +196,8 @@ public sealed class ServiceControllerTests
         Assert.Equal(f.A, Id(hidden)); Assert.NotEqual(JsonValueKind.Null, hidden.GetProperty("deactivatedAt").ValueKind);
         var restored = await ApiFactory.Data(await admin.PostAsync(path + "/restore", null)); Assert.True(restored.GetProperty("isLocked").GetBoolean()); Assert.Equal(JsonValueKind.Null, restored.GetProperty("deactivatedAt").ValueKind);
         Assert.DoesNotContain("Owner content", restored.GetRawText());
-        using var anon = f.CreateClient(); Assert.Equal(HttpStatusCode.Forbidden, (await anon.PostAsJsonAsync("/api/v1/auth/login", new { email = "a@example.test", password = ApiFactory.Password })).StatusCode);
+        using var anon = f.CreateClient(); // F-002: a deactivated account fails with the same 401 as a wrong password (no enumeration signal).
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anon.PostAsJsonAsync("/api/v1/auth/login", new { email = "a@example.test", password = ApiFactory.Password })).StatusCode);
         Assert.True((await admin.PatchAsJsonAsync(path + "/lock", new { isLocked = false })).IsSuccessStatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await a.GetAsync("/api/v1/me")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await anon.PostAsJsonAsync("/api/v1/auth/refresh", new { refreshToken = session.GetProperty("refreshToken").GetString() })).StatusCode);

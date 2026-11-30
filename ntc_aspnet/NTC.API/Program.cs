@@ -77,6 +77,14 @@ if (args.Contains("--grant-admin", StringComparer.Ordinal))
     return;
 }
 app.UseMiddleware<RequestTelemetryMiddleware>(); app.UseMiddleware<ExceptionMiddleware>();
+// TLS terminates at the Render/Vercel edge, so the app may see scheme=http;
+// UseHsts() would not emit. In Production the edge is always HTTPS, so add HSTS ourselves.
+if (app.Environment.IsProduction())
+    app.Use(async (context, next) =>
+    {
+        context.Response.Headers.Append("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+        await next();
+    });
 app.UseStatusCodePages(async context =>
 {
     if (context.HttpContext.Request.Path.StartsWithSegments("/api"))

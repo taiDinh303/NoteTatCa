@@ -35,9 +35,9 @@ public sealed class AuthenticationController(IAuthService auth, IUserService use
     [AllowAnonymous, HttpPost("reset-password")] [ProducesResponseType(typeof(NTC.Core.Base.BaseResponse<bool>), 200)]
         public async Task<IActionResult> Reset(SetPasswordRequest request)
     { await users.SetPasswordAsync(request.UserId, request.Token, request.NewPassword); return Success(true); }
-    [AllowAnonymous, HttpGet("confirm-email-change")] [ProducesResponseType(typeof(NTC.Core.Base.BaseResponse<bool>), 200)]
-        public async Task<IActionResult> Confirm(Guid userId, string token, string newEmail)
-    { await users.ConfirmChangeEmailAsync(userId, token, newEmail); return Success(true); }
+    [AllowAnonymous, HttpPost("confirm-email-change")] [ProducesResponseType(typeof(BaseResponse<bool>), 200)]
+        public async Task<IActionResult> Confirm(ConfirmEmailChangeRequest request)
+    { await users.ConfirmChangeEmailAsync(request.UserId, request.Token, request.NewEmail); return Success(true); }
     [AllowAnonymous, HttpPost("refresh")] [ProducesResponseType(typeof(BaseResponse<AuthResponseModelView>), 200)]
     public async Task<IActionResult> Refresh(RefreshRequest request) => Success(await auth.RefreshAsync(request.RefreshToken));
     [HttpPost("logout")] [ProducesResponseType(typeof(NTC.Core.Base.BaseResponse<bool>), 200)]

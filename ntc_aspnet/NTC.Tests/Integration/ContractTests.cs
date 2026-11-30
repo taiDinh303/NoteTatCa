@@ -29,7 +29,7 @@ public sealed class ContractTests
         });
         using var client = host.CreateClient();
         const string proof = "synthetic-proof-that-must-never-appear-in-request-logs";
-        await client.GetAsync($"/api/v1/auth/confirm-email-change?userId={Guid.NewGuid()}&token={proof}&newEmail=fixture%40example.test");
+        await client.PostAsJsonAsync("/api/v1/auth/confirm-email-change", new { userId = Guid.NewGuid(), token = proof, newEmail = "fixture@example.test" });
         Assert.Contains(logs.Messages, message => message.StartsWith("HTTP ", StringComparison.Ordinal));
         Assert.DoesNotContain(logs.Messages, message => message.Contains(proof, StringComparison.Ordinal));
     }
