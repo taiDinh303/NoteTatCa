@@ -1,3 +1,14 @@
+## Cất cửa chớp scrollbar View→Edit (gate settle geometry) — 2026-11-30
+
+- Chủ dự án (video `bandicam ...17-52-52.mp4`): sau fix `data-scrollable` (1689d8f) vẫn còn "thanh cuộn hiện lên ~nửa giây khi qua Edit rồi biến mất" ở note ngắn — gate 1-frame chưa đủ chặn transient.
+- **Gốc còn lại**: khi toggle View→Edit, viewport co lại do toolbar mount trong khi `min-height` stage còn giữ chiều cao mode trước; `paint()` đầu tiên thấy `height*scale > clientHeight+1` → mở rail, rồi ~500ms sau layout settle lại về "fits" → đóng. Single-frame gate mở đúng frame transient đó.
+- **Fix** (`ContentZoom.tsx`): thay gate 1-frame bằng **gate geometry-settle**. `setScrollable(key, overflows)`:
+  - `overflows=false` → đóng **ngay** (clear timer + `data-scrollable="false"`).
+  - `overflows=true` (chưa mở) → re-arm timer `RAIL_SETTLE=500ms`, **key = `height*1_000_000 + current*100 + clientHeight`**: geometry đổi → re-arm. Timer chỉ fire khi churn dừng; tại điểm fire re-check `height*(current/100) > clientHeight+1` với giá trị sống — note ngắn đã settle về "fits" nên re-check thất bại, rail không bao giờ hiện.
+  - Mobile giữ `overflow-y:auto` (touch pan) như cũ — gate desktop-only, không đổi.
+- Validation: `tsc --noEmit` EXIT 0; `vite build` EXIT 0; `vitest run` = 143 pass / 1 skip (4 forks-worker spawn fail như cũ — lỗi pool trên máy này, không liên quan thay đổi). E2E chưa chạy (fixture dotnet thiếu trên máy). Cần Vercel deploy + 1 hard-refresh để thấy hết chớp.
+- Phạm vi: `ntc_react/src/features/editor/ContentZoom.tsx` + entry này.
+
 ## Bỏ viền bullet/zoom pill + double-click view→edit + Tab indent (frontend) — 2026-11-27
 
 - Chủ dự án (ảnh toolbar): "loại bỏ viền của bullet và zoom" + "nhấn chuột 2 lần vào nội dung view thì chuyển qua edit (giống điện thoại)" + "Tab nhấn vào sẽ cách khoảng trắng ra một khoảng".

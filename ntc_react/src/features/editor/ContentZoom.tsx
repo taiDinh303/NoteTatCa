@@ -53,12 +53,28 @@ function DesktopContentZoom({
     let restoreScroll = savedScroll ? { ...savedScroll.current } : undefined;
     let restoreHeight = -1;
     let stableRestoreFrames = 0;
-    // Vertical-rail gate: the axis stays closed (`overflow-y: hidden`) until
-    // the *settled* document genuinely overflows, then reopens (`auto`).
-    // Because the default is hidden, the 1-2 frame stale stage that follows a
-    // View<->Edit toggle is clipped, not flashed; a short note never shows a
-    // rail, and a long one opens on the first settled overflow frame.
+    // Vertical-rail gate: the axis stays closed (`overflow-y: hidden`) until a
+    // too-tall document has *settled*, then reopens (`auto`). Opening is
+    // debounced: a View<->Edit toggle briefly reports a stale, too-tall stage
+    // (the toolbar mounts, fonts/images reflow) and that transient spans many
+    // frames, so a single overflow frame must never open the rail. Instead the
+    // rail opens only once overflow has held for `RAIL_SETTLE` ms with no
+    // further geometry change, and closes the instant content fits. A short
+    // note settles to fit, so its settle-timer never sees overflow and the
+    // rail never appears -> no flash. A long note opens once the mount has
+    // settled (also what makes a saved scroll position restorable).
+    // How long the overflowing geometry must stay *unchanged* before the
+    // vertical rail is allowed to open. A View<->Edit toggle churns the height
+    // for up to ~500ms (toolbar mount, ProseMirror init, font settle, viewport
+    // shrink) and the timer is re-armed on every geometry change, so it only
+    // fires once that churn stops. A short note settles to "fits" (immediate
+    // close) so the re-check at fire time fails and the rail never appears ->
+    // no flash; a genuinely long note still overflows at settle time, so the
+    // rail opens. 500ms comfortably outlasts the observed transient.
+    const RAIL_SETTLE = 500;
     let overflowOpen = false;
+    let railArmedKey = -1;
+    let railSettleTimer = 0;
     let anchor:
       { x: number; y: number; docX: number; docY: number } | undefined;
     let pinch: { ids: number[]; distance: number; base: number } | undefined;
@@ -79,6 +95,37 @@ function DesktopContentZoom({
         docY: (view.scrollTop + y) / (current / 100),
       };
     }
+    function setScrollable(key: number, overflows: boolean) {
+      // Closing is instant (content now fits). Opening is gated on *settled*
+      // geometry: the timer is re-armed on every overflow paint, so it only
+      // fires once height/scale have stopped changing for RAIL_SETTLE. A
+      // View<->Edit toggle churns the height for a few hundred ms, so the
+      // rail never opens in the middle of that churn; a short note settles to
+      // "fits" (immediate close) and a long note opens the moment it stabilizes.
+      if (!overflows) {
+        window.clearTimeout(railSettleTimer);
+        railSettleTimer = 0;
+        if (overflowOpen) {
+          overflowOpen = false;
+          view.dataset.scrollable = "false";
+        }
+        return;
+      }
+      if (overflowOpen) return;
+      if (key !== railArmedKey) {
+        // Geometry just changed: restart the settle window.
+        window.clearTimeout(railSettleTimer);
+        railArmedKey = key;
+        railSettleTimer = window.setTimeout(() => {
+          railSettleTimer = 0;
+          // Re-check: the document must still overflow and still be settled.
+          if (height * (current / 100) > view.clientHeight + 1) {
+            overflowOpen = true;
+            view.dataset.scrollable = "true";
+          }
+        }, RAIL_SETTLE);
+      }
+    }
     function paint() {
       frame = 0;
       current = target;
@@ -87,17 +134,13 @@ function DesktopContentZoom({
       document.style.transform = `scale(${scale})`;
       space.style.width = `${width * scale}px`;
       space.style.height = `${height * scale}px`;
-      // Gate the vertical rail before restoring scroll: a `scrollTop` write
-      // is ignored while the axis is closed. The gate only ever sees settled
-      // geometry (RO-delivered `resize`/`paint`), so the 1-2 frame stale
-      // stage that follows a View<->Edit toggle never opens it; a genuinely
-      // tall document opens it on the first settled overflow frame, which is
-      // also what makes a saved scroll position restorable.
+      // Gate the vertical rail before restoring scroll: a `scrollTop` write is
+      // ignored while the axis is closed. Closing is immediate; opening is
+      // gated on settled geometry (`setScrollable`, keyed to height/scale/
+      // clientHeight) so a transient too-tall stage after a View<->Edit
+      // toggle never flashes the rail.
       const overflows = height * scale > view.clientHeight + 1;
-      if (overflows !== overflowOpen) {
-        view.dataset.scrollable = overflows ? "true" : "false";
-        overflowOpen = overflows;
-      }
+      setScrollable(height * 1_000_000 + current * 100 + Math.round(view.clientHeight), overflows);
       if (restoreScroll && document.querySelector(".rich-editor")) {
         stableRestoreFrames =
           restoreHeight === height ? stableRestoreFrames + 1 : 0;
@@ -318,6 +361,8 @@ function DesktopContentZoom({
       view.removeEventListener("scroll", rememberScroll);
       cancelAnimationFrame(frame);
       window.clearTimeout(timer);
+      window.clearTimeout(railSettleTimer);
+      railSettleTimer = 0;
       view.removeEventListener("wheel", wheel);
       view.removeEventListener("touchstart", start);
       view.removeEventListener("touchmove", move);
