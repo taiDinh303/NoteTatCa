@@ -71,6 +71,7 @@ export type NoteEditorProps = {
   noteId?: string;
   onClose: () => void;
   initialAction?: NoteOpenAction;
+  initialTagId?: string;
 };
 export default function NoteEditor(props: NoteEditorProps) {
   const finishPending=useRef(props.onClose);
@@ -122,6 +123,7 @@ function NoteEditorSession({
   noteId,
   onClose,
   initialAction,
+  initialTagId,
 }: NoteEditorProps) {
   const { notes, workspace } = useEditorScope();
   useLanguage();
@@ -182,6 +184,7 @@ function NoteEditorSession({
       editing={editing}
       onEdit={() => setEditing(true)}
       initialAction={initialAction}
+      initialTagId={initialTagId}
       onRestored={() => { void query.refetch(); void workspace.cache.invalidateQueries({ queryKey: workspace.key("notes") }); }}
       onClose={onClose}
       onView={(note) => {
@@ -409,6 +412,7 @@ function EditorSession({
   editing,
   onEdit,
   initialAction,
+  initialTagId,
   onRestored,
   onClose,
   onView,
@@ -419,6 +423,7 @@ function EditorSession({
   editing: boolean;
   onEdit: () => void;
   initialAction?: NoteOpenAction;
+  initialTagId?: string;
   onRestored: () => void;
   onClose: () => void;
   onView: (note: Note) => void;
@@ -430,7 +435,13 @@ function EditorSession({
   const { notes, workspace, offline, draftFor, rememberDraft, forgetDraft, hidden } = useEditorScope();
   const syncState = useSyncExternalStore(offline.subscribe, offline.getSnapshot);
   const me = useMe();
-  const [draft, setDraft] = useState(() => initial && draftFor?.(initial) || draftFrom(initial));
+  const [draft, setDraft] = useState<NoteDraft>(() => {
+    const remembered = initial && draftFor ? draftFor(initial) : undefined;
+    if (remembered) return remembered;
+    const base = draftFrom(initial);
+    if (!initial && initialTagId) base.tagIds = [initialTagId];
+    return base;
+  });
   const [initialDocument, setInitialDocument] = useState(() => draft.documentJson);
   const [editorPrepared, setEditorPrepared] = useState(editing);
   const [coordinator] = useState(

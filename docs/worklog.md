@@ -1,3 +1,10 @@
+## Pre-select label đang mở khi tạo note mới (frontend) — 2026-11-30
+
+- Chủ dự án (ảnh UI: đang ở label `Email` → bấm **New**): khi tạo note mới từ trang label, note không tự gắn label đó; người dùng quên label → note không hiện ở label, phải quay `All notes`. Mong: tự gắn label đang mở khi bấm New (vẫn có thể gỡ bằng nút × trên chip label).
+- **Fix**: `NotesPage.tsx` — state `editor` thêm trường `tagId`; nút New `onClick={() => setEditor({ tagId })}`; truyền `initialTagId={editor?.tagId}` xuống `NoteEditor`. `NoteEditor.tsx` — `NoteEditorProps` + `NoteEditorSession` + `EditorSession` thêm `initialTagId?`; initializer draft: nếu note mới (`!initial`) và có `initialTagId` thì `base.tagIds = [initialTagId]`. Chip label hiện sẵn (người dùng bấm × để gỡ, như mong muốn). Không ảnh hưởng note tồn tại (chỉ apply khi `!initial`); không đổi logic backend/ownership.
+- Validation: `npm run typecheck` EXIT 0; `npx vitest run src/features/editor src/features/notes src/application` = 98 pass / 1 skip; `npm run build` PASS (tsc -b + vite). E2E chưa chạy (fixture dotnet thiếu trên máy). Cần Vercel deploy + 1 hard-refresh để thấy.
+- Phạm vi: `ntc_react/src/features/editor/NoteEditor.tsx`, `ntc_react/src/features/notes/NotesPage.tsx` + entry này.
+
 ## Cất cửa chớp scrollbar View→Edit (gate settle geometry) — 2026-11-30
 
 - Chủ dự án (video `bandicam ...17-52-52.mp4`): sau fix `data-scrollable` (1689d8f) vẫn còn "thanh cuộn hiện lên ~nửa giây khi qua Edit rồi biến mất" ở note ngắn — gate 1-frame chưa đủ chặn transient.

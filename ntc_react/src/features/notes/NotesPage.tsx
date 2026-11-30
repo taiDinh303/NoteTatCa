@@ -99,6 +99,7 @@ export default function NotesPage({
   const [editor, setEditor] = useState<{
     id?: string;
     action?: NoteOpenAction;
+    tagId?: string;
   } | null>(null);
   const [lastOpenedNoteId, setLastOpenedNoteId] = useState<string | null>(null);
   const selected = params.get("note");
@@ -338,7 +339,7 @@ export default function NotesPage({
             onPointerEnter={warmNoteWorkspace}
             onFocus={warmNoteWorkspace}
             onTouchStart={warmNoteWorkspace}
-            onClick={() => setEditor({})}
+            onClick={() => setEditor({ tagId })}
           >
             <span className="quick-capture-icon">
               <Plus size={14} />
@@ -476,6 +477,7 @@ export default function NotesPage({
             <NoteEditor
               key={`${editor?.id ?? selected ?? "new"}:${editor?.action ?? "view"}`}
               initialAction={editor?.action}
+              initialTagId={editor?.tagId}
               noteId={editor?.id ?? selected ?? undefined}
               onClose={closeEditor}
             />
