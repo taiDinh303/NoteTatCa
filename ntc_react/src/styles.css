@@ -3941,16 +3941,17 @@ td {
 
   .workspace-toolbar:not(.trash-toolbar) {
     margin-bottom: 20px;
-    /* Mobile: spread the controls across the full width in equal cells with
-       equal gaps. display:contents promotes New + filter + sort + view-toggle
-       to direct grid items, each filling one of four 1fr columns (8px gutters).
-       Auto-placement still lines up when the selects are hidden (search /
-       reminder / trash views) — the remaining controls just occupy the first
-       columns, each staying equal-width. */
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
+    /* Mobile: one straight row, all controls top/center-aligned, spread across
+       the full width with equal gaps. display:contents promotes New + filter +
+       sort + view-toggle to direct flex items. Each keeps its natural width
+       (selects size to their label so "Unpinned"/"Updated" never truncate;
+       the view-toggle stays compact — it is NOT forced to match the others),
+       and space-between leaves even gaps between all four. */
+    display: flex;
+    flex-wrap: nowrap;
     align-items: center;
+    justify-content: space-between;
+    gap: 8px;
   }
   .workspace-toolbar:not(.trash-toolbar) > .row-actions {
     display: contents;
@@ -3958,15 +3959,24 @@ td {
   .workspace-toolbar:not(.trash-toolbar) .quick-capture {
     margin-right: 0;
     min-width: 0;
-    justify-content: center;
+    flex: 0 0 auto;
   }
-  .workspace-toolbar:not(.trash-toolbar) .row-actions .select-wrap,
-  .workspace-toolbar:not(.trash-toolbar) .row-actions .view-toggle {
-    width: 100%;
-    min-width: 0;
+  .workspace-toolbar:not(.trash-toolbar) .row-actions .select-wrap {
+    width: auto;
+    flex: 0 0 auto;
   }
   .workspace-toolbar:not(.trash-toolbar) .row-actions .view-toggle {
     margin-left: 0;
+    flex: 0 0 auto;
+  }
+  /* List mode (data-workspace-list) pushes New down 6px and top-aligns the
+     row on mobile; neutralize it so every control shares one centred line. */
+  .customer-shell[data-workspace-list] .workspace-toolbar:not(.trash-toolbar) {
+    align-items: center;
+  }
+  .customer-shell[data-workspace-list] .workspace-toolbar:not(.trash-toolbar) > .quick-capture,
+  .customer-shell[data-workspace-list] .workspace-toolbar:not(.trash-toolbar) > .row-actions {
+    margin-top: 0;
   }
 
   .section-heading h2 {
