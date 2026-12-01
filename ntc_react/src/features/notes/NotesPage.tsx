@@ -390,7 +390,7 @@ export default function NotesPage({
             >
               <option value="manual">{tr("Manual")}</option>
               <option value="updated">{tr("Updated")}</option>
-              <option value="created">{tr("Recently created")}</option>
+              <option value="created">{tr("Created")}</option>
               <option value="title">{tr("Title")}</option>
             </Select>
           ) : null}

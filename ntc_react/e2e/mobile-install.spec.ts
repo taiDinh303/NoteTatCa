@@ -7,7 +7,7 @@ for (const width of [320, 393, 430, 1440]) {
     const cards = page.getByRole("article");
     await expect(cards).toHaveCount(3);
     const trigger = page.getByRole("button", { name: "Filter pinned notes", exact: true });
-    for (const [name, count] of [["Pinned only", 1], ["Unpinned only", 2], ["All notes", 3]] as const) {
+    for (const [name, count] of [["Pinned", 1], ["Unpinned", 2], ["All", 3]] as const) {
       await trigger.click();
       const menu = page.getByRole("listbox", { name: "Filter pinned notes" });
       await expect(menu).toBeVisible();
@@ -16,7 +16,7 @@ for (const width of [320, 393, 430, 1440]) {
         expect(bounds!.x).toBeGreaterThanOrEqual(0);
         expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
       }
-      if (name === "Pinned only") await page.screenshot({ path: info.outputPath(`filter-${width}.png`) });
+      if (name === "Pinned") await page.screenshot({ path: info.outputPath(`filter-${width}.png`) });
       await menu.getByRole("option", { name, exact: true }).click();
       await expect(menu).toBeHidden();
       await expect(cards).toHaveCount(count);

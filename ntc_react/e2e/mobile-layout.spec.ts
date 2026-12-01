@@ -23,15 +23,15 @@ for (const width of [320, 393, 800])
     await expect(pinFilter).toBeVisible();
     const total = await page.locator(".note-card").count();
     await pinFilter.click();
-    await page.getByRole("option", { name: "Pinned only", exact: true }).click();
+    await page.getByRole("option", { name: "Pinned", exact: true }).click();
     await expect(page.locator(".note-card")).toHaveCount(2);
     await expect(page.locator(".notes-section")).toHaveCount(1);
     await pinFilter.click();
-    await page.getByRole("option", { name: "Unpinned only", exact: true }).click();
+    await page.getByRole("option", { name: "Unpinned", exact: true }).click();
     await expect(page.locator(".note-card")).toHaveCount(total - 2);
     await expect(page.locator(".notes-section")).toHaveCount(1);
     await pinFilter.click();
-    await page.getByRole("option", { name: "All notes", exact: true }).click();
+    await page.getByRole("option", { name: "All", exact: true }).click();
     await expect(page.locator(".note-card")).toHaveCount(total);
     await expect(
       page.getByRole("group", { name: "Notes view", exact: true }),
