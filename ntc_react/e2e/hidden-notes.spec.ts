@@ -35,6 +35,13 @@ async function openVaultToHide(
   }, id);
   await expect(page).toHaveURL(/\/hidden-notes/);
 }
+// The "Lock now" toolbar button was removed. Lock the vault by simulating a
+// page-hide (the runtime listens for it and clears the session).
+async function lockVaultNow(page: import("@playwright/test").Page) {
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("pagehide"));
+  });
+}
 for (const width of [320, 1440])
   test(`hidden PIN notes stay out of normal lists and survive lock ${width}`, async ({
     page,
@@ -119,7 +126,7 @@ for (const width of [320, 1440])
       .fill("Hidden fixture title");
     await page.getByRole("button", { name: "View", exact: true }).click();
     await page.getByRole("button", { name: "Close", exact: true }).click();
-    await page.getByRole("button", { name: "Lock now", exact: true }).click();
+    await lockVaultNow(page);
     await expect(
       page.getByText("Hidden fixture title", { exact: true }),
     ).toHaveCount(0);
@@ -173,23 +180,23 @@ test("pattern supports keyboard setup and unlock", async ({
   await draw();
   await page.getByRole("button", { name: "Confirm lock", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Lock now", exact: true }),
+    page.getByRole("button", { name: "New hidden note", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Lock now", exact: true }).click();
+  await lockVaultNow(page);
   await draw();
   await expect(page.getByRole("button", { name: "Unlock", exact: true })).toHaveCount(0);
   await page.keyboard.press("Enter");
   await expect(
-    page.getByRole("button", { name: "Lock now", exact: true }),
+    page.getByRole("button", { name: "New hidden note", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Lock now", exact: true }).click();
+  await lockVaultNow(page);
   for (const n of [1, 2, 3, 6]) {
     const b = (await page.getByRole("button", { name: `Point ${n}`, exact: true }).boundingBox())!;
     if (n === 1) { await page.mouse.move(b.x+b.width/2,b.y+b.height/2); await page.mouse.down(); }
     else await page.mouse.move(b.x+b.width/2,b.y+b.height/2);
   }
   await page.mouse.up();
-  await expect(page.getByRole("button", { name: "Lock now", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New hidden note", exact: true })).toBeVisible();
 });
 
 test("hidden drafts resume after locking and never enter the offline cache", async ({
@@ -315,7 +322,7 @@ test.describe("touch hidden notes", () => {
       .getByRole("button", { name: "Confirm lock", exact: true })
       .click();
     await expect(
-      page.getByRole("button", { name: "Lock now", exact: true }),
+      page.getByRole("button", { name: "New hidden note", exact: true }),
     ).toBeVisible();
   });
 });
@@ -341,7 +348,7 @@ test("email reset keeps hidden notes and hidden trash restores privately", async
     .fill("Private reset fixture");
   await page.getByRole("button", { name: "View", exact: true }).click();
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await page.getByRole("button", { name: "Lock now", exact: true }).click();
+  await lockVaultNow(page);
   await page.getByRole("link", { name: "Forgot lock?", exact: true }).click();
   await expect(page).toHaveURL(/hidden-notes\/recover$/);
   await page
@@ -378,10 +385,7 @@ test("email reset keeps hidden notes and hidden trash restores privately", async
     page.getByRole("button", { name: "Close", exact: true }),
   ).toBeHidden();
   await expect(page.locator(".vault-page .note-card")).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Hidden notes options", exact: true })
-    .click();
-  await page.getByRole("menuitem", { name: "Trash", exact: true }).click();
+  await page.getByRole("link", { name: "Hidden trash", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Private reset fixture", exact: true }),
   ).toBeVisible();
@@ -389,12 +393,7 @@ test("email reset keeps hidden notes and hidden trash restores privately", async
     .getByRole("button", { name: "Restore Private reset fixture", exact: true })
     .click();
   await expect(page.locator(".vault-page .note-card")).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Hidden notes options", exact: true })
-    .click();
-  await page
-    .getByRole("menuitem", { name: "Hidden notes", exact: true })
-    .click();
+  await page.getByRole("link", { name: "All hidden notes", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Private reset fixture", exact: true }),
   ).toBeVisible();
@@ -407,10 +406,7 @@ test("email reset keeps hidden notes and hidden trash restores privately", async
   await page
     .getByRole("menuitem", { name: "Move to trash", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Hidden notes options", exact: true })
-    .click();
-  await page.getByRole("menuitem", { name: "Trash", exact: true }).click();
+  await page.getByRole("link", { name: "Hidden trash", exact: true }).click();
   await page
     .getByRole("button", {
       name: "Delete Private reset fixture permanently",
@@ -498,24 +494,24 @@ test("unlock survives switching tabs and app routes, expires after fifteen idle 
     window.dispatchEvent(new Event("focus"));
   });
   await expect(
-    page.getByRole("button", { name: "Lock now", exact: true }),
+    page.getByRole("button", { name: "New hidden note", exact: true }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Open navigation", exact: true })
     .click();
   await page
     .getByRole("dialog", { name: "NoteTatCa.", exact: true })
-    .getByRole("link", { name: /^All notes/ })
+    .getByRole("button", { name: "Exit hidden mode", exact: true })
     .click();
   await expect(page).toHaveURL(/\/notes$/);
   await openVaultByPull(page);
   await expect(
-    page.getByRole("button", { name: "Lock now", exact: true }),
+    page.getByRole("button", { name: "New hidden note", exact: true }),
   ).toBeVisible();
   await page.mouse.move(2, 2);
   await page.clock.fastForward(14 * 60 * 1000);
   await expect(
-    page.getByRole("button", { name: "Lock now", exact: true }),
+    page.getByRole("button", { name: "New hidden note", exact: true }),
   ).toBeVisible();
   await page.clock.fastForward(60001);
   await expect(
@@ -524,11 +520,13 @@ test("unlock survives switching tabs and app routes, expires after fifteen idle 
   await page.getByLabel("Six-digit PIN", { exact: true }).fill("123456");
   await page.getByRole("button", { name: "Unlock", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Lock now", exact: true }),
+    page.getByRole("button", { name: "New hidden note", exact: true }),
   ).toBeVisible();
+  // The unlock now persists across a reload within the tab (sessionStorage),
+  // so re-entering the hidden notes page does not force the PIN again.
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Unlock", exact: true }),
+    page.getByRole("button", { name: "New hidden note", exact: true }),
   ).toBeVisible();
 });
 
@@ -561,7 +559,7 @@ for (const width of [320, 1440])
     await page
       .getByRole("button", { name: "Confirm lock", exact: true })
       .click();
-    await page.getByRole("button", { name: "Lock now", exact: true }).click();
+    await lockVaultNow(page);
     await expect(
       page.getByText("Hidden notes are online only.", { exact: false }),
     ).toHaveCount(0);
@@ -571,7 +569,7 @@ for (const width of [320, 1440])
     await expect(page.getByRole("button", { name: "Clear pattern", exact: true })).toHaveCount(0);
     await expect(page.locator("header .icon-button[aria-label=Back]")).toBeVisible();
     await expect(page.locator(".vault-lock-form > p:not(.vault-email)")).toHaveCount(0);
-    await expect(page.locator(".vault-lock-watermark")).toBeVisible();
+    await expect(page.locator(".vault-lock-form")).toBeVisible();
     await page.screenshot({ path: `artifacts/vault-centered-unlock-${width}.png` });
     const region = (await page.locator(".vault-page").boundingBox())!;
     const form = (await page.locator(".vault-lock-form").boundingBox())!;
@@ -579,7 +577,7 @@ for (const width of [320, 1440])
     await page.getByRole("link", { name: "Forgot lock?", exact: true }).click();
     await expect(page).toHaveURL(/hidden-notes\/recover$/);
     await expect(page.locator(".vault-lock-title")).toHaveCount(0);
-    await expect(page.locator(".vault-lock-watermark")).toBeVisible();
+    await expect(page.locator(".vault-lock-form")).toBeVisible();
     await page.screenshot({ path: `artifacts/vault-centered-recovery-${width}.png` });
     await expect(page.locator(".vault-email")).toHaveText("****@example.test");
     expect(await page.locator(".vault-email").evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBe(16);

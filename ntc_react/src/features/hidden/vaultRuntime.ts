@@ -32,6 +32,66 @@ export const isVaultUnlocked = () =>
   navigator.onLine &&
   performance.now() - lastActivity < idleLimit;
 const changed = () => sessionListeners.forEach((listener) => listener());
+
+// Keep the unlock inside the browser session so re-entering the hidden notes
+// page (or reloading the tab) does not force the PIN again. The token is stored
+// per-account in sessionStorage, so closing the tab clears it. Idle expiry,
+// going offline, or signing out clears it immediately.
+const vaultSessionKey = (identity?: string | null) =>
+  "ntc.vault.session.v1:" + (identity ?? "");
+function persistVaultSession() {
+  try {
+    if (owner && token)
+      sessionStorage.setItem(vaultSessionKey(owner), JSON.stringify({ token }));
+  } catch {
+    /* Session persistence is best-effort. */
+  }
+}
+export function clearVaultSession(identity?: string | null) {
+  try {
+    sessionStorage.removeItem(vaultSessionKey(identity ?? owner));
+  } catch {
+    /* Ignore. */
+  }
+}
+export function restoreVaultSession() {
+  const identity = auth.identity();
+  if (!identity) return;
+  try {
+    const raw = sessionStorage.getItem(vaultSessionKey(identity));
+    if (!raw) return;
+    const data = JSON.parse(raw) as { token?: string };
+    if (data.token && navigator.onLine && !token) {
+      token = data.token;
+      owner = identity;
+      lastActivity = performance.now();
+      heartbeat = 0;
+      changed();
+    }
+  } catch {
+    /* Ignore malformed session data. */
+  }
+}
+
+// "Change lock" can be requested from the account (avatar) menu. The hidden
+// notes page listens and switches into the change-lock flow once unlocked.
+let changeLockPending = false;
+const changeLockListeners = new Set<() => void>();
+export function requestVaultChangeLock() {
+  changeLockPending = true;
+  for (const listener of changeLockListeners) listener();
+}
+export function subscribeVaultChangeLock(listener: () => void) {
+  changeLockListeners.add(listener);
+  return () => {
+    changeLockListeners.delete(listener);
+  };
+}
+export function consumePendingChangeLock() {
+  const pending = changeLockPending;
+  changeLockPending = false;
+  return pending;
+}
 function checkExpiry() {
   if (token && !isVaultUnlocked()) void lockVault();
 }
@@ -43,11 +103,23 @@ for (const name of ["pointerdown", "keydown", "pointermove", "touchstart"])
   window.addEventListener(name, activity, { passive: true });
 window.addEventListener("focus", checkExpiry);
 document.addEventListener("visibilitychange", checkExpiry);
-const leave = () => {
+window.addEventListener("focus", checkExpiry);
+document.addEventListener("visibilitychange", checkExpiry);
+// Closing the tab keeps the unlock in sessionStorage so a reload does not
+// force the PIN again. Going offline must fully clear it (the vault is
+// online-only).
+const softLock = () => {
+  token = undefined;
+  owner = undefined;
+  requests.abort();
+  vaultCache.clear();
+  changed();
+};
+window.addEventListener("pagehide", softLock);
+const offlineLock = () => {
   void lockVault();
 };
-window.addEventListener("pagehide", leave);
-window.addEventListener("offline", leave);
+window.addEventListener("offline", offlineLock);
 let heartbeat = 0;
 const sessionTimer = window.setInterval(() => {
   checkExpiry();
@@ -56,6 +128,7 @@ const sessionTimer = window.setInterval(() => {
       .request("/hidden-notes/heartbeat", { method: "POST" })
       .catch(() => lockVault());
 }, 1000);
+restoreVaultSession();
 if (import.meta.hot)
   import.meta.hot.dispose(() => {
     clearInterval(sessionTimer);
@@ -63,8 +136,8 @@ if (import.meta.hot)
       window.removeEventListener(name, activity);
     window.removeEventListener("focus", checkExpiry);
     document.removeEventListener("visibilitychange", checkExpiry);
-    window.removeEventListener("pagehide", leave);
-    window.removeEventListener("offline", leave);
+    window.removeEventListener("pagehide", softLock);
+    window.removeEventListener("offline", offlineLock);
     void lockVault();
   });
 export const vaultCache = new QueryClient({
@@ -78,14 +151,17 @@ export function setVaultToken(value: string) {
   requests = new AbortController();
   lastActivity = performance.now();
   heartbeat = 0;
+  persistVaultSession();
   changed();
 }
 export async function lockVault() {
   const current = token;
+  const currentOwner = owner;
   token = undefined;
   owner = undefined;
   requests.abort();
   vaultCache.clear();
+  clearVaultSession(currentOwner);
   if (current) changed();
   if (current)
     await api
@@ -212,6 +288,8 @@ auth.subscribe(() => {
       hiddenDraftProtection.set(pending.owner, id, false);
     }
   if (owner && owner !== auth.identity()) void lockVault();
+  else if (!token && auth.getSnapshot().status === "authenticated")
+    restoreVaultSession();
 });
 export async function hideNote(id: string) {
   const identity = auth.identity();

@@ -6,16 +6,8 @@ import {
   useSyncExternalStore,
 } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import {
-  LayoutGrid,
-  List,
-  LockKeyhole,
-  Plus,
-  KeyRound,
-  Trash2,
-  FileText,
-} from "lucide-react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { LayoutGrid, List, Plus, FileText } from "lucide-react";
 import { DndContext } from "@dnd-kit/core";
 import { SortableContext } from "@dnd-kit/sortable";
 import { NoteCard } from "../notes/NoteCard";
@@ -31,7 +23,6 @@ import {
   Spinner,
   Select,
   IconButton,
-  ActionMenu,
   EmptyState,
   ConfirmDialog,
   Modal,
@@ -44,11 +35,16 @@ import { EditorScopeContext } from "../editor/EditorScope";
 import { VaultRecovery } from "./VaultRecovery";
 import { PatternLock } from "./PatternLock";
 import {
-  cachedVaultStatus, loadVaultStatus, saveVaultStatus, vaultListKey,
+  cachedVaultStatus,
+  loadVaultStatus,
+  saveVaultStatus,
+  vaultListKey,
   vaultApi,
   vaultNotes,
   isVaultUnlocked,
   subscribeVault,
+  subscribeVaultChangeLock,
+  consumePendingChangeLock,
   vaultCache,
   vaultScope,
   setVaultToken,
@@ -68,9 +64,10 @@ export default function HiddenNotes() {
   const session = useAuth();
   if (session.status !== "authenticated")
     return <section className="vault-page vault-waiting"><Spinner /></section>;
+  const trashParam = new URLSearchParams(location.search).get("trash") === "1";
   return (
     <QueryClientProvider client={vaultCache}>
-      <VaultPage key={`${auth.identity()}:${location.pathname}`} />
+      <VaultPage key={`${auth.identity()}:${location.pathname}:t${trashParam}`} />
     </QueryClientProvider>
   );
 }
@@ -78,6 +75,8 @@ function VaultPage() {
   useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const trash = searchParams.get("trash") === "1";
   const searchQuery = new URLSearchParams(location.search).get("q") ?? "";
   const hideId =
     typeof location.state?.hideNoteId === "string"
@@ -93,15 +92,13 @@ function VaultPage() {
   const [view, setView] = useState(() =>
     localStorage.getItem("ntc.view.v1") === "list" ? "list" : "grid",
   );
-  const [pinFilter, setPinFilter] = useState("all");
   const [selectedAction, setSelectedAction] = useState<NoteOpenAction>();
   const [deleting, setDeleting] = useState<Note>();
   const [trashPreview, setTrashPreview] = useState<Note>();
-  const initialList = () => isVaultUnlocked() ? vaultCache.getQueryData<Page<Note>>(vaultListKey(false, searchQuery)) : undefined;
+  const initialList = () => isVaultUnlocked() ? vaultCache.getQueryData<Page<Note>>(vaultListKey(trash, searchQuery)) : undefined;
   const [items, setItems] = useState<Note[]>(() => initialList()?.items ?? []);
   const [listLoading, setListLoading] = useState(() => !initialList());
   const [page, setPage] = useState(1);
-  const [trash, setTrash] = useState(false);
   const [hasNext, setHasNext] = useState(() => initialList()?.hasNextPage ?? false);
   const [selected, setSelected] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -125,7 +122,6 @@ function VaultPage() {
     setError(undefined);
     setItems([]);
     setSelected(undefined);
-    setTrash(false);
     setSecret("");
     setConfirm("");
     setStep("enter");
@@ -156,6 +152,19 @@ function VaultPage() {
         if (!isVaultUnlocked()) lock();
       }),
     [lock],
+  );
+  useEffect(
+    () =>
+      subscribeVaultChangeLock(() => {
+        if (isVaultUnlocked()) {
+          setMode("change");
+          setSecret("");
+          setConfirm("");
+          setStep("enter");
+          consumePendingChangeLock();
+        }
+      }),
+    [],
   );
   const load = useCallback(
     async (next = 1, inTrash = trash) => {
@@ -244,6 +253,12 @@ function VaultPage() {
       setConfirm("");
       setStep("enter");
       setNotice(undefined);
+      // A "Change lock" requested from the account menu while locked is
+      // honoured right after the user unlocks.
+      if (consumePendingChangeLock()) {
+        setMode("change");
+        setStep("enter");
+      }
       await load();
     });
   }
@@ -279,7 +294,9 @@ function VaultPage() {
     <section
       className={`vault-page${!unlocked || mode === "change" ? " vault-locked" : ""}`}
     >
-      {(!unlocked || mode === "change") && kind !== "pattern" ? <LockKeyhole className="vault-lock-watermark" aria-hidden="true" strokeWidth={1} /> : unlocked && mode === "unlock" ? <h1 className="sr-only">{tr("Hidden notes")}</h1> : null}
+      {unlocked && mode === "unlock" ? (
+        <h1 className="sr-only">{tr("Hidden notes")}</h1>
+      ) : null}
       {unlocked && mode === "unlock" && notice ? (
         <p role="status">{notice}</p>
       ) : null}
@@ -354,7 +371,6 @@ function VaultPage() {
           ) : (
             <>
               <div className="vault-pattern-stage">
-                <LockKeyhole className="vault-lock-watermark vault-pattern-watermark" aria-hidden="true" strokeWidth={1} />
                 <PatternLock value={secret} onChange={setSecret} disabled={busy} onComplete={!configure && status.emailVerified ? (value) => { if (value.length >= 4) void submit(value); } : undefined} />
               </div>
             </>
@@ -419,15 +435,6 @@ function VaultPage() {
               <span>{tr("New")}</span>
             </button>
             <div className="row-actions vault-controls">
-              <Select
-                label={tr("Filter pinned notes")}
-                value={pinFilter}
-                onChange={setPinFilter}
-              >
-                <option value="all">{tr("All notes")}</option>
-                <option value="pinned">{tr("Pinned only")}</option>
-                <option value="unpinned">{tr("Unpinned only")}</option>
-              </Select>
               <div
                 className="view-toggle"
                 role="group"
@@ -457,34 +464,6 @@ function VaultPage() {
                   );
                 })}
               </div>
-              <IconButton
-                icon={LockKeyhole}
-                label={tr("Lock now")}
-                onClick={lock}
-              />
-              <ActionMenu
-                label={tr("Hidden notes options")}
-                items={[
-                  {
-                    label: tr("Change lock"),
-                    icon: KeyRound,
-                    action: () => {
-                      setMode("change");
-                      setSecret("");
-                      setStep("enter");
-                    },
-                  },
-                  {
-                    label: tr(trash ? "Hidden notes" : "Trash"),
-                    icon: Trash2,
-                    action: () =>
-                      void action(async () => {
-                        setTrash(!trash);
-                        await load(1, !trash);
-                      }),
-                  },
-                ]}
-              />
             </div>
           </div>
           {hideId && !trash ? (
@@ -537,11 +516,7 @@ function VaultPage() {
                       },
                     ]
                 ).map((group) => {
-                  const notes = sortNotes(group.notes).filter(
-                    (note) =>
-                      pinFilter === "all" ||
-                      note.isPinned === (pinFilter === "pinned"),
-                  );
+                  const notes = sortNotes(group.notes);
                   return notes.length ? (
                     <section key={group.title} className="notes-section">
                       <div className="section-heading">

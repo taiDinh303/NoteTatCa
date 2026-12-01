@@ -2,6 +2,7 @@ import { useBackgroundPages } from "./useBackgroundPages";
 import { isVaultUnlocked, subscribeVault } from "../features/hidden/vaultRuntime";
 import { MobileBack } from "./MobileBack";
 import { SidebarLabels } from "../features/labels/SidebarLabels";
+import { HiddenSidebar } from "../features/hidden/HiddenSidebar";
 import { useMobileWorkspaceEntry } from "./useMobileWorkspaceEntry";
 import { RouteContent } from "./RouteContent";
 import { warmSettings } from "../features/settings/warmSettings";
@@ -199,6 +200,7 @@ export default function AppShell() {
     "/help": "Help & feedback",
   };
   const vaultUnlocked = useSyncExternalStore(subscribeVault, isVaultUnlocked);
+  const hiddenArea = location.pathname.startsWith("/hidden-notes");
   const hiddenList = location.pathname === "/hidden-notes" && vaultUnlocked;
   const vaultPage = (location.pathname === "/hidden-notes" && !vaultUnlocked) || location.pathname === "/hidden-notes/recover";
   const settingsTitle = vaultPage ? "Hidden notes" : settingsTitles[location.pathname];
@@ -400,7 +402,11 @@ export default function AppShell() {
         inert={sidebarHidden}
         aria-hidden={sidebarHidden}
       >
-        <Sidebar onLabels={openLabels} onNavigate={keepNavigation} />
+        {hiddenArea ? (
+          <HiddenSidebar onNavigate={keepNavigation} />
+        ) : (
+          <Sidebar onLabels={openLabels} onNavigate={keepNavigation} />
+        )}
       </aside>
       <div className="main-column">
         <main className="workspace-main" id="workspace-main">
@@ -416,11 +422,15 @@ export default function AppShell() {
         dismissOnOutside
         className="navigation-drawer workspace-drawer"
       >
-        <Sidebar
-          mobile
-          onLabels={() => setManageLabels(true)}
-          onNavigate={() => setMobile(false)}
-        />
+        {hiddenArea ? (
+          <HiddenSidebar mobile onNavigate={() => setMobile(false)} />
+        ) : (
+          <Sidebar
+            mobile
+            onLabels={() => setManageLabels(true)}
+            onNavigate={() => setMobile(false)}
+          />
+        )}
       </Modal>
       {manageLabels ? (
         <Suspense fallback={<Spinner />}>

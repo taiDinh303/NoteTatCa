@@ -4,7 +4,7 @@ import { useState } from "react";
 import { OfflineControls } from "./OfflineControls";
 import { t as tr, useLanguage } from "../shared/i18n";
 import { useRef, useSyncExternalStore, Fragment } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   LockKeyhole,
   LogOut,
@@ -13,6 +13,7 @@ import {
   LogIn,
   Copy,
   Palette,
+  KeyRound,
 } from "lucide-react";
 import {
   auth,
@@ -20,6 +21,7 @@ import {
   guest,
 } from "./runtime";
 import { settingsPath, isAdministrator } from "../application/access";
+import { requestVaultChangeLock } from "../features/hidden/vaultRuntime";
 import { useAuth, useMe } from "../shared/hooks";
 import { ActionMenu, Avatar, Modal } from "../shared/ui";
 import { LoginForm } from "../features/auth/AuthPage";
@@ -41,6 +43,8 @@ export function ShellAccountMenu({
   const guestMode = state.status === "guest";
   const me = useMe();
   const navigate = useNavigate();
+  const location = useLocation();
+  const inHiddenNotes = location.pathname.startsWith("/hidden-notes");
   const base = settingsPath(state.session);
   const appearancePath = isAdministrator(state.session)
     ? "/admin/preferences/appearance"
@@ -111,12 +115,21 @@ export function ShellAccountMenu({
                 },
               ]
             : []),
-          ...(!guestMode && !isAdministrator(state.session) && !mobile
+          ...(!guestMode && !isAdministrator(state.session) && !mobile && !inHiddenNotes
             ? [
                 {
                   label: tr("Hidden notes"),
                   icon: LockKeyhole,
                   action: () => navigateTo("/hidden-notes"),
+                },
+              ]
+            : []),
+          ...(!guestMode && !isAdministrator(state.session) && inHiddenNotes
+            ? [
+                {
+                  label: tr("Change lock"),
+                  icon: KeyRound,
+                  action: () => requestVaultChangeLock(),
                 },
               ]
             : []),

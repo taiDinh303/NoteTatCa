@@ -44,7 +44,9 @@ test("notes win priority; secondary pages deduplicate and hidden cache stays beh
     await expect(page.locator(".vault-page .note-card")).toHaveCount(1);
     expect(statusCalls).toBe(1);
     releaseList();
-    await page.getByRole("button", {name:"Lock now",exact:true}).click();
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
     await expect(page.locator(".vault-page .note-card")).toHaveCount(0);
     await expect(page.getByLabel("Six-digit PIN", {exact:true})).toBeVisible();
   } finally { releaseStatus(); releaseList(); }
