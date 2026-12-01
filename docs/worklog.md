@@ -1,3 +1,16 @@
+## Bỏ sort + pin-filter khỏi notes toolbar (PC + mobile) (frontend) — 2026-12-01
+
+- Yêu cầu (chủ dự án): "bỏ sort pin//unpin/all đi khỏi pc và mobile luôn" — xoá HẲN 2 select trong toolbar notes: filter pin (All/Pinned/Unpinned) + sort (Manual/Updated/Created/Title), cả 2 màn hình.
+- **NotesPage.tsx**: xoá state `pinFilter` + `sort` + `showFilters`; filter object bỏ pinned branch; `all` useMemo bỏ `applyNoteSort` branch (giữ sortNotes + manual reorder); `canDrag` bỏ điều kiện `sort==="manual"`; xoá 2 `<Select>` filter+sort khỏi `.row-actions` (còn lại chỉ view-toggle); load-more hint cố định "Load all notes to enable reordering."; bỏ import `Select` + `useToolbarFiltersPreference` + `NoteSort`/`applyNoteSort`/`noteSorts` (giữ `sortNotes` + `NoteFilter`).
+- **PreferencesPage.tsx**: xoá toggle "Show filter & sort on the notes page" (row + `showFilters` state + import `useToolbarFiltersPreference`). Trang Appearance còn: Theme radio + Zoom + note-edit/fullscreen + mascot.
+- **Xoá file**: `shared/toolbarFilters.ts` (hook `useToolbarFiltersPreference` + localStorage `ntc.toolbar.filters.v1` + event `ntc:toolbar-filters`) — không còn consumer.
+- **CSS (styles.css)**: xoá rules `.workspace-toolbar .select-wrap/.select-trigger/.select-menu/.select-option` + desktop-scoped fixed width + mobile select-wrap width. view-toggle + quick-capture giữ nguyên; toolbar giờ chỉ còn New + view-toggle.
+- **i18n (messages.ts)**: xoá 12 key chết (Sort notes/Manual order/Recently updated/Recently created/Title (A–Z)/All/Unpinned/Manual/Updated/Title/Sort applies…/Show filter & sort…). GIỮ: "Filter pinned notes" (HiddenNotes filter), "Created" (AdminPage/NoteEditor), "Pinned" (HiddenNotes/NotesPage group heading), "All notes"/"Everything else" (group headings), "Load all notes to enable reordering." (hint).
+- **E2E**: `mobile-install.spec.ts` xoá test "pin filter stays inside viewport…" (keep install-metadata test); `mobile-layout.spec.ts` xoá filter click block (keep view-toggle visibility + zoom/geometry checks). Không spec nào khác tham chiếu filter/sort select.
+- Domain models (applyNoteSort/noteSorts/NoteSort) + tests GIỮ (vẫn exported + tested, chỉ NotesPage không dùng nữa).
+- Validation: `npm run typecheck` EXIT 0; `npm run lint` EXIT 0; `npm test` = 22 files / 171 pass; `npm run build` PASS. E2E chưa chạy (fixture dotnet thiếu CI).
+- Phạm vi: xoá `ntc_react/src/shared/toolbarFilters.ts`; sửa `NotesPage.tsx`, `PreferencesPage.tsx`, `messages.ts`, `styles.css`, `e2e/mobile-install.spec.ts`, `e2e/mobile-layout.spec.ts` + entry này.
+
 ## Toolbar width cố định + mobile trải đều (frontend) — 2026-12-01
 
 - Yêu cầu (chủ dự án): (1) thanh công cụ notes — các nút/select dùng width cố định, không co khít theo chữ nữa, để đổi lựa chọn (All→Unpinned, Manual→Created…) không bị nhảy/thay đổi width; (2) trên điện thoại cho các control trải đều hết width, gap bằng nhau.
