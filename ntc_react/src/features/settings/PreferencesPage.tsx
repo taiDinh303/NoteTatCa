@@ -18,6 +18,7 @@ import { useDesktopMascots } from "../mascot/desktopMascots";
 import type { Theme } from "../../shared/useTheme";
 import { BackgroundPicker } from "../../shared/BackgroundPicker";
 import "../../shared/BackgroundPicker.css";
+import { useToolbarFiltersPreference } from "../../shared/toolbarFilters";
 
 export default function PreferencesPage({
   section,
@@ -30,6 +31,7 @@ export default function PreferencesPage({
   const mobile = useMobileLayout();
   const [noteFullscreen, toggleNoteFullscreen] = useNoteFullscreenPreference();
   const [noteEditing, toggleNoteEditing] = useNoteEditingPreference();
+  const [showFilters, toggleFilters] = useToolbarFiltersPreference();
   const language = useLanguage();
   const desktopMascots = useDesktopMascots();
   const title = tr(
@@ -85,6 +87,20 @@ export default function PreferencesPage({
           <div className="preferences-row settings-background-row">
             <span>{tr("Workspace background")}</span>
             <BackgroundPicker />
+          </div>
+          <div className="preferences-row">
+            <label htmlFor="toolbar-filters">{tr("Show filter & sort on the notes page")}</label>
+            <button
+              id="toolbar-filters"
+              type="button"
+              className="theme-switch"
+              role="switch"
+              aria-checked={showFilters}
+              aria-label={tr("Show filter & sort on the notes page")}
+              onClick={toggleFilters}
+            >
+              <span />
+            </button>
           </div>
           {!mobile ? <AppearanceZoomRow /> : null}
           {!administration ? <div className="preferences-row">

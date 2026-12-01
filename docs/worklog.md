@@ -7,7 +7,13 @@
 - **U-1 CardLabels**: đã có sẵn (ResizeObserver + chip `+N` overflow) — không cần sửa.
 - **U-2 Contrast card pastel**: `notePalette` (domain/color.ts) đã tự chọn foreground light/dark theo WCAG luminance threshold + border override dark mode sẵn — không cần sửa.
 - Validation: `npm run typecheck` EXIT 0; `npm test` = 22 files / 171 pass (gồm `domain/models.test.ts` mới 7 tests cho applyNoteSort + sortNotes); `npm run build` PASS (tsc -b + vite, index gzip 143.7 kB). E2E chưa chạy (fixture dotnet thiếu trên máy).
-- Phạm vi: `ntc_react/src/shared/{useWorkspaceBackground.ts,useTheme.ts,messages.ts}`, `ntc_react/src/features/notes/{BackgroundMenu.tsx,BackgroundMenu.css,NotesPage.tsx}`, `ntc_react/src/features/settings/{PreferencesPage.tsx,preferences.css}`, `ntc_react/src/domain/{models.ts,models.test.ts}` + entry này.
+- **Tạo mới**: `shared/toolbarFilters.ts` (hook `useToolbarFiltersPreference`, persist `ntc.toolbar.filters.v1`, default hiện) + `shared/AppearanceDropdown.tsx` (block background render trong dropdown avatar, dùng chung `BackgroundPicker compact`).
+- **Toolbar**: `NotesPage.tsx` — gate 2 Select (filter + sort) bằng `showFilters`; **gỡ hẳn nút palette** khỏi toolbar (giảm overflow). `BackgroundMenu.tsx` (notes) bị xoá.
+- **Avatar dropdown**: `ShellControls.tsx` — `extra` giờ render `<ZoomDropdown /><AppearanceDropdown />` (desktop).
+- **Settings > Appearance**: thêm switch "Show filter & sort on the notes page" (tắt/bật 2 Select từ Settings).
+- **i18n**: thêm "Upload/Remove background image" + "Show filter & sort".
+- Validation: `npm run typecheck` EXIT 0; `npm test` = 22 files / 171 pass (1 test mascot flaky do song song, pass khi chạy riêng); `npm run build` PASS.
+- Phạm vi bổ sung: `ntc_react/src/shared/{useWorkspaceBackground,BackgroundPicker,BackgroundPicker.css,AppearanceDropdown,toolbarFilters,messages}.ts(x)`, `ntc_react/src/app/ShellControls.tsx`, `ntc_react/src/features/notes/NotesPage.tsx` (xoá BackgroundMenu.tsx), `ntc_react/src/features/settings/PreferencesPage.tsx`, `ntc_react/src/styles.css` + entry này.
 
 ## Security audit toàn bộ (method cloudflare/security-audit-skill) — 2026-11-30
 

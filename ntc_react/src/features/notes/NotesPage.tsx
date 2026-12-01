@@ -68,7 +68,7 @@ import NoteEditor from "../editor/NoteEditorLoader";
 import { NoteSurfaceHost } from "../editor/NoteSurfaceHost";
 import type { NoteOpenAction } from "../editor/NoteEditor";
 import { NoteCard } from "./NoteCard";
-import { BackgroundMenu } from "./BackgroundMenu";
+import { useToolbarFiltersPreference } from "../../shared/toolbarFilters";
 export default function NotesPage({
   trash = false,
   reminderView = false,
@@ -120,6 +120,7 @@ export default function NotesPage({
       return "manual";
     }
   });
+  const [showFilters] = useToolbarFiltersPreference();
   const [confirm, setConfirm] = useState<{
     note: Note;
     action: "delete";
@@ -358,7 +359,7 @@ export default function NotesPage({
           </button>
         ) : null}
         <div className="row-actions">
-          {!trash ? (
+          {!trash && showFilters ? (
             <Select
               label={tr("Filter pinned notes")}
               value={pinFilter}
@@ -369,7 +370,7 @@ export default function NotesPage({
               <option value="unpinned">{tr("Unpinned only")}</option>
             </Select>
           ) : null}
-          {!trash && !q && !reminderView ? (
+          {!trash && !q && !reminderView && showFilters ? (
             <Select
               label={tr("Sort notes")}
               value={sort}
@@ -427,7 +428,6 @@ export default function NotesPage({
               );
             })}
           </div>}
-          {!trash ? <BackgroundMenu /> : null}
         </div>
       </div>
       {query.isPending && !query.data ? (

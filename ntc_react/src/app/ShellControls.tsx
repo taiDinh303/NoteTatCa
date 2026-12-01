@@ -3,7 +3,7 @@ import { useMobileLayout } from "../shared/useMobileLayout";
 import { useState } from "react";
 import { OfflineControls } from "./OfflineControls";
 import { t as tr, useLanguage } from "../shared/i18n";
-import { useRef, useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore, Fragment } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   LockKeyhole,
@@ -23,6 +23,7 @@ import { useAuth, useMe } from "../shared/hooks";
 import { ActionMenu, Avatar, Modal } from "../shared/ui";
 import { LoginForm } from "../features/auth/AuthPage";
 import { ZoomDropdown } from "../shared/ZoomMenu";
+import { AppearanceDropdown } from "../shared/AppearanceDropdown";
 
 export function ShellAccountMenu({
   onNavigate,
@@ -68,7 +69,14 @@ export function ShellAccountMenu({
       ) : null}
       <ActionMenu
         label={tr("Account menu")}
-        extra={mobile ? undefined : <ZoomDropdown />}
+        extra={
+          mobile ? undefined : (
+            <Fragment>
+              <ZoomDropdown />
+              <AppearanceDropdown />
+            </Fragment>
+          )
+        }
         items={[
           ...(guestMode
             ? [
