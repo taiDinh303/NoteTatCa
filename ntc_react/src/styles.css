@@ -894,8 +894,10 @@ strong {
     min-width: 0;
   }
 }
+/* Let the trigger fill the fixed box so the whole control is clickable and
+   the label stays left-aligned inside a constant width (no resize on change). */
 .workspace-toolbar .select-trigger {
-  flex: none;
+  flex: 1;
   min-width: 0;
   max-width: none;
 }
