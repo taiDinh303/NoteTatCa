@@ -1,3 +1,14 @@
+## UI/UX cải thiện + nền workspace + theme auto + sort (frontend) — 2026-12-01
+
+- Yêu cầu: sau security Nhóm 1, tiếp tục cải thiện UI/UX theo review (nút, màu, chức năng) + thêm chức năng đổi background nền dưới card ở trang danh sách note, đặt nút hợp lý cho cả desktop + mobile.
+- **U-5 Nền workspace**: hook mới `shared/useWorkspaceBackground.ts` (mimic pattern `useTheme`: localStorage `ntc.workspace.bg.v1` + storage event đa tab + CSS var `--canvas`). 5 preset (Default/Cream/Sage/Lavender/Sand, mỗi preset có giá trị riêng cho light/dark) + màu custom hex (validate 3/6 ký tự, # tự thêm). Component `features/notes/BackgroundMenu.tsx` (Radix Dropdown, swatch + input hex + hint lỗi) đặt trong `row-actions` của `workspace-toolbar`, ngay sau tổ hợp grid/list, chỉ hiện ở notes (không hiện ở trash). Default = gỡ override để theme tự quyết `--canvas`.
+- **U-4 Theme auto**: `shared/useTheme.ts` thêm chế độ `auto` (theo `prefers-color-scheme`, follow system qua media listener). Hook cũ vẫn trả `theme` + `toggleTheme` (backward-compat với AppShell/AdminShell/PublicPages). `setTheme(mode)` mới + `mode` trong return. Trang Settings > Appearance: thay switch "Dark mode" thành radio group 3 chế độ (Light / Match system / Dark).
+- **U-3 Sort**: `domain/models.ts` thêm `NoteSort` + `noteSorts` + `applyNoteSort` (manual giữ sortOrder; updated/created/title so sánh thuần, không mutate input, fallback id cho stable). `NotesPage.tsx`: state `sort` (persist `ntc.sort.v1`), Select "Sort notes" trong toolbar (4 tùy chọn, ẩn khi search/trash/reminder), gating drag khi sort != manual, hint load-more thay đổi theo chế độ.
+- **U-1 CardLabels**: đã có sẵn (ResizeObserver + chip `+N` overflow) — không cần sửa.
+- **U-2 Contrast card pastel**: `notePalette` (domain/color.ts) đã tự chọn foreground light/dark theo WCAG luminance threshold + border override dark mode sẵn — không cần sửa.
+- Validation: `npm run typecheck` EXIT 0; `npm test` = 22 files / 171 pass (gồm `domain/models.test.ts` mới 7 tests cho applyNoteSort + sortNotes); `npm run build` PASS (tsc -b + vite, index gzip 143.7 kB). E2E chưa chạy (fixture dotnet thiếu trên máy).
+- Phạm vi: `ntc_react/src/shared/{useWorkspaceBackground.ts,useTheme.ts,messages.ts}`, `ntc_react/src/features/notes/{BackgroundMenu.tsx,BackgroundMenu.css,NotesPage.tsx}`, `ntc_react/src/features/settings/{PreferencesPage.tsx,preferences.css}`, `ntc_react/src/domain/{models.ts,models.test.ts}` + entry này.
+
 ## Security audit toàn bộ (method cloudflare/security-audit-skill) — 2026-11-30
 
 - Yêu cầu: đọc docs, tham khảo repo `cloudflare/security-audit-skill` (6 phases: reconnaissance → coverage-led hunting → validation → structured output → record verification → target-neutral reporting), áp dụng audit + chấm điểm theo tiêu chuẩn cho project, liệt kê cải thiện.

@@ -151,3 +151,46 @@ a.preferences-row:hover {
 .privacy-sections > .button {
   justify-self: start;
 }
+.theme-mode-row {
+  flex-wrap: wrap;
+}
+.theme-mode-options {
+  display: inline-flex;
+  margin-left: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--hover);
+}
+.theme-mode-option {
+  border: 0;
+  background: transparent;
+  padding: 9px 16px;
+  min-height: 40px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.theme-mode-option + .theme-mode-option {
+  border-left: 1px solid var(--border);
+}
+.theme-mode-option.active {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+.theme-mode-option.active {
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+@media (max-width: 480px) {
+  .theme-mode-options {
+    width: 100%;
+    margin-left: 0;
+    margin-top: 8px;
+  }
+  .theme-mode-option {
+    flex: 1;
+  }
+}
+

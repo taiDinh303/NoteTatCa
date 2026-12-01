@@ -37,8 +37,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
-import type { Note, NoteFilter } from "../../domain/models";
-import { sortNotes } from "../../domain/models";
+import type { Note, NoteFilter, NoteSort } from "../../domain/models";
+import { sortNotes, applyNoteSort, noteSorts } from "../../domain/models";
 import {
   animateNoteDrop,
   cancelNoteDrop,
@@ -68,6 +68,7 @@ import NoteEditor from "../editor/NoteEditorLoader";
 import { NoteSurfaceHost } from "../editor/NoteSurfaceHost";
 import type { NoteOpenAction } from "../editor/NoteEditor";
 import { NoteCard } from "./NoteCard";
+import { BackgroundMenu } from "./BackgroundMenu";
 export default function NotesPage({
   trash = false,
   reminderView = false,
@@ -111,6 +112,14 @@ export default function NotesPage({
     }
   });
   const view = savedView;
+  const [sort, setSort] = useState<NoteSort>(() => {
+    try {
+      const saved = localStorage.getItem("ntc.sort.v1") as NoteSort | null;
+      return saved && noteSorts.includes(saved) ? saved : "manual";
+    } catch {
+      return "manual";
+    }
+  });
   const [confirm, setConfirm] = useState<{
     note: Note;
     action: "delete";
@@ -139,6 +148,7 @@ export default function NotesPage({
     const stored = sortNotes(query.data?.pages.flatMap((p) => p.items) ?? []);
     return [true, false].flatMap((pinned) => {
       const group = stored.filter((note) => note.isPinned === pinned);
+      if (sort !== "manual") return applyNoteSort(group, sort);
       const desired = order.groups.get(pinned);
       if (!desired) return group;
       const ranks = new Map(desired.ids.map((id, index) => [id, index]));
@@ -146,7 +156,7 @@ export default function NotesPage({
         (a, b) => (ranks.get(a.id) ?? Infinity) - (ranks.get(b.id) ?? Infinity),
       );
     });
-  }, [query.data, order]);
+  }, [query.data, order, sort]);
   const sortableIds = useMemo(() => all.map(note => note.id), [all]);
   const openNote = useCallback((id: string) => {
     if (trash) navigate(`/trash?note=${id}`);
@@ -194,7 +204,7 @@ export default function NotesPage({
   const randomMascotTarget =
     lastOpenedNoteId === null ? randomMascotNoteId : null;
   const mascotPerch = useListMascotPerch(lastOpenedNoteId ?? randomMascotTarget, layoutKey, view);
-  const canDrag = !trash && !q && !tagId && !reminderView && !query.hasNextPage;
+  const canDrag = !trash && !q && !tagId && !reminderView && !query.hasNextPage && sort === "manual";
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 7 } }),
     useSensor(TouchSensor, {
@@ -359,6 +369,30 @@ export default function NotesPage({
               <option value="unpinned">{tr("Unpinned only")}</option>
             </Select>
           ) : null}
+          {!trash && !q && !reminderView ? (
+            <Select
+              label={tr("Sort notes")}
+              value={sort}
+              onChange={(next) => {
+                const value = noteSorts.includes(next as NoteSort)
+                  ? (next as NoteSort)
+                  : "manual";
+                setSort(value);
+                if (value !== "manual" && !query.hasNextPage)
+                  motionLayout.current = captureNoteLayout();
+                try {
+                  localStorage.setItem("ntc.sort.v1", value);
+                } catch {
+                  /* Preference persistence is optional. */
+                }
+              }}
+            >
+              <option value="manual">{tr("Manual order")}</option>
+              <option value="updated">{tr("Recently updated")}</option>
+              <option value="created">{tr("Recently created")}</option>
+              <option value="title">{tr("Title (A–Z)")}</option>
+            </Select>
+          ) : null}
           {<div
             className="view-toggle"
             role="group"
@@ -393,6 +427,7 @@ export default function NotesPage({
               );
             })}
           </div>}
+          {!trash ? <BackgroundMenu /> : null}
         </div>
       </div>
       {query.isPending && !query.data ? (
@@ -465,7 +500,11 @@ export default function NotesPage({
             {tr("Load more notes")}
           </Button>
           <span className="field-hint">
-            {tr("Load all notes to enable reordering.")}
+            {tr(
+              sort === "manual"
+                ? "Load all notes to enable reordering."
+                : "Sort applies to the loaded notes.",
+            )}
           </span>
         </div>
       ) : null}

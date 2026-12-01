@@ -257,6 +257,24 @@ export function sortNotes(notes: Note[]): Note[] {
       a.id.localeCompare(b.id),
   );
 }
+export type NoteSort = "manual" | "updated" | "created" | "title";
+export const noteSorts: NoteSort[] = ["manual", "updated", "created", "title"];
+// "manual" keeps the existing sortOrder (drag) sequence; the others are pure
+// comparisons that do not mutate the input and fall back to id for stability.
+export function applyNoteSort(notes: Note[], sort: NoteSort): Note[] {
+  const compare: Record<Exclude<NoteSort, "manual">, (a: Note, b: Note) => number> = {
+    updated: (a, b) =>
+      new Date(b.lastUpdatedTime).getTime() - new Date(a.lastUpdatedTime).getTime(),
+    created: (a, b) =>
+      new Date(b.createdTime).getTime() - new Date(a.createdTime).getTime(),
+    title: (a, b) =>
+      (a.title?.trim() || "").localeCompare(b.title?.trim() || "", undefined, {
+        sensitivity: "base",
+      }),
+  };
+  if (sort === "manual") return notes;
+  return [...notes].sort((a, b) => compare[sort](a, b) || a.id.localeCompare(b.id));
+}
 export function matchesNote(note: Note, filter: NoteFilter): boolean {
   const q = filter.q?.trim().toLocaleLowerCase();
   return (

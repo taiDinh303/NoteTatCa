@@ -15,6 +15,7 @@ import { Minus, Plus, RotateCcw } from "lucide-react";
 import "./preferences.css";
 import { MascotSettings } from "../mascot/MascotSettings";
 import { useDesktopMascots } from "../mascot/desktopMascots";
+import type { Theme } from "../../shared/useTheme";
 
 export default function PreferencesPage({
   section,
@@ -23,7 +24,7 @@ export default function PreferencesPage({
   section: "language" | "privacy" | "appearance";
   administration?: boolean;
 }) {
-  const { theme, toggleTheme } = useTheme();
+  const { mode, setTheme } = useTheme();
   const mobile = useMobileLayout();
   const [noteFullscreen, toggleNoteFullscreen] = useNoteFullscreenPreference();
   const [noteEditing, toggleNoteEditing] = useNoteEditingPreference();
@@ -58,19 +59,26 @@ export default function PreferencesPage({
         <PrivacySettings administration={administration} />
       ) : section === "appearance" ? (
         <div className="preferences-list">
-          <div className="preferences-row">
-            <label htmlFor="dark-mode">{tr("Dark mode")}</label>
-            <button
-              id="dark-mode"
-              type="button"
-              className="theme-switch"
-              role="switch"
-              aria-checked={theme === "dark"}
-              aria-label={tr("Dark mode")}
-              onClick={toggleTheme}
-            >
-              <span />
-            </button>
+          <div className="preferences-row theme-mode-row">
+            <span>{tr("Theme")}</span>
+            <div className="theme-mode-options" role="radiogroup" aria-label={tr("Theme")}>
+              {([
+                ["light", tr("Light")],
+                ["auto", tr("Match system")],
+                ["dark", tr("Dark")],
+              ] as [Theme, string][]).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === value}
+                  className={`theme-mode-option ${mode === value ? "active" : ""}`}
+                  onClick={() => setTheme(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
           {!mobile ? <AppearanceZoomRow /> : null}
           {!administration ? <div className="preferences-row">
