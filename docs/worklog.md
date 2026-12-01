@@ -1,3 +1,13 @@
+## Avatar→Appearance nav + nền picker 2 hàng đều + thu hẹp select toolbar (frontend) — 2026-12-01
+
+- Yêu cầu (chủ dự án): (1) dropdown avatar đổi item background thành nút chuyển trang sang "Appearance" (không render picker inline nữa); (2) thanh nút chọn màu/chọn ảnh cùng kích thước với các màu mặc định, xếp 2 hàng đều (được thêm màu); (3) lược chữ/thu hẹp width select "All notes" + "Manual order" vì chiếm chiều dài quá.
+- **Task 1 — Avatar → Appearance**: `app/ShellControls.tsx` bỏ `<AppearanceDropdown />` trong `extra`, thêm item menu "Appearance" (icon `Palette`) điều hướng tới `/settings/appearance` (user) hoặc `/admin/preferences/appearance` (admin, qua `isAdministrator`). Xoá `shared/AppearanceDropdown.tsx` (không còn dùng) + CSS `.account-background`.
+- **Task 2 — Picker 2 hàng đều**: `useWorkspaceBackground.ts` thêm 3 preset mới (ocean/blush/stone, light/dark) → 8 preset; `BackgroundPicker.tsx` gộp swatches + ô màu custom + ô ảnh thành MỘT lưới `repeat(5,1fr)` (10 ô = 2 hàng × 5 đều nhau); CSS chung `.background-swatch/.background-color-input/.background-image-upload` cùng kích thước (height 34px + aspect-ratio 1:1); ô ảnh hiển thị preview khi active, nhấn để gỡ; ô màu tự hiện check khi custom hex đang chọn.
+- **Task 3 — Thu hẹp select**: `NotesPage.tsx` rút ngắn label option (filter: All/Pinned/Unpinned; sort: Manual/Updated/Recently created/Title); `styles.css` thêm scope `.workspace-toolbar .select-wrap{flex:0 1 auto;width:auto}` + `.select-trigger{flex:none;min-width:0}` để select co chữ thay vì giãn.
+- **i18n**: `messages.ts` thêm key ngắn "All/Unpinned/Manual/Updated/Title" + tên preset "Ocean/Blush/Stone" (4 ngữ), giữ lại key dài cũ (vẫn dùng ở HiddenNotes/HelpPage/group headings).
+- Validation: `npm run typecheck` EXIT 0; `npm test` = 22 files / 171 pass; `npm run build` PASS (tsc -b + vite, index gzip 143.7 kB).
+- Phạm vi: `ntc_react/src/{shared/{useWorkspaceBackground,BackgroundPicker,BackgroundPicker.css,messages}.ts(x), shared/AppearanceDropdown.tsx (xoá), app/ShellControls.tsx, features/notes/NotesPage.tsx, styles.css}` + entry này.
+
 ## UI/UX cải thiện + nền workspace + theme auto + sort (frontend) — 2026-12-01
 
 - Yêu cầu: sau security Nhóm 1, tiếp tục cải thiện UI/UX theo review (nút, màu, chức năng) + thêm chức năng đổi background nền dưới card ở trang danh sách note, đặt nút hợp lý cho cả desktop + mobile.

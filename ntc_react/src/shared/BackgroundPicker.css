@@ -1,20 +1,26 @@
-/* Shared workspace-background picker: swatch grid + color input + image
-   upload. Used in the account (avatar) dropdown and the Appearance settings
-   row; both read the same workspace background preference. */
+/* Shared workspace-background picker: one uniform grid of swatches plus a
+   custom-color cell and an image cell, sized identically so the presets, the
+   color input and the image button line up in even rows. Used in the notes
+   toolbar dropdown and the Appearance settings row. */
 .background-picker {
   display: grid;
   gap: 8px;
 }
 
+/* All 8 presets + color + image = 10 cells. 5 columns -> 2 even rows. */
 .background-swatches {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 6px;
 }
 
-.background-swatch {
+/* Shared geometry for every cell (swatch / color / image). */
+.background-swatch,
+.background-color-input,
+.background-image-upload {
   position: relative;
   height: 34px;
+  aspect-ratio: 1 / 1;
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0;
@@ -22,14 +28,19 @@
   display: grid;
   place-items: center;
   color: var(--text);
+  background: var(--surface);
   transition: transform 0.12s ease-out;
 }
 
-.background-swatch:hover {
+.background-swatch:hover,
+.background-color-input:hover,
+.background-image-upload:hover {
   transform: translateY(-1px);
 }
 
-.background-swatch.selected {
+.background-swatch.selected,
+.background-color-input.active,
+.background-image-upload.active {
   box-shadow: var(--ring);
   border-color: var(--accent);
 }
@@ -42,25 +53,10 @@
   text-transform: uppercase;
 }
 
-.background-custom-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Native color input styled as a small swatch, matching the note color
-   picker's color-input-swatch treatment. */
+/* Custom-color cell: native color input filled to the cell, check on top. */
 .background-color-input {
-  position: relative;
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-  border: 1px dashed var(--border);
-  border-radius: 8px;
   overflow: hidden;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
+  border-style: dashed;
 }
 .background-color-input input {
   position: absolute;
@@ -76,70 +72,34 @@
   outline: 2px solid var(--text);
   outline-offset: 1px;
 }
+.background-cell-check {
+  position: relative;
+  z-index: 1;
+  color: #fff;
+  mix-blend-mode: difference;
+}
 
+/* Image cell: shows the uploaded image (cover) when active, otherwise the
+   upload glyph. Same footprint as a swatch. */
 .background-image-upload {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--muted);
-  cursor: pointer;
+  overflow: hidden;
 }
 .background-image-upload:hover {
   background: var(--hover);
   color: var(--text);
 }
-
 .background-image-preview {
-  position: relative;
-  width: 46px;
-  height: 30px;
-  flex-shrink: 0;
-  border-radius: 6px;
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
   overflow: hidden;
-  border: 1px solid var(--border);
+  background: var(--muted);
 }
 .background-image-preview img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
-}
-.background-image-preview button {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: #00000066;
-  color: #fff;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.12s;
-}
-.background-image-preview button:hover,
-.background-image-preview:focus-within button {
-  opacity: 1;
-}
-
-/* Account-menu (dropdown) wrapper: give the picker room. */
-.account-background {
-  padding: 10px 4px 2px;
-  border-top: 1px solid var(--border);
-  margin-top: 4px;
-}
-.account-background-title {
-  display: block;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted);
-  margin-bottom: 8px;
-}
-.account-background .background-swatches {
-  grid-template-columns: repeat(5, 1fr);
 }
 
 /* Settings row keeps the picker full-width. */
@@ -149,7 +109,4 @@
 }
 .settings-background-row .background-picker {
   width: 100%;
-}
-.settings-background-row .background-swatches {
-  grid-template-columns: repeat(5, 1fr);
 }

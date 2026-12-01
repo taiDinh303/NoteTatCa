@@ -16,6 +16,9 @@ export const backgroundPresets: BackgroundPreset[] = [
   { id: "sage", light: "#edf1ec", dark: "#1d211d" },
   { id: "lavender", light: "#f1eff6", dark: "#201f27" },
   { id: "sand", light: "#f6f1e8", dark: "#242019" },
+  { id: "ocean", light: "#e8f0f4", dark: "#1a2126" },
+  { id: "blush", light: "#f5e9ec", dark: "#241d1f" },
+  { id: "stone", light: "#ececf0", dark: "#1d1e22" },
 ];
 
 function isImage(value: string) {

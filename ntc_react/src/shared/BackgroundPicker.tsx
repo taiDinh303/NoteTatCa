@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ImagePlus, X } from "lucide-react";
+import { Check, ImagePlus } from "lucide-react";
 import { t as tr, useLanguage } from "./i18n";
 import {
   useWorkspaceBackground,
@@ -13,6 +13,9 @@ const presetTitles: Record<string, string> = {
   sage: "Sage",
   lavender: "Lavender",
   sand: "Sand",
+  ocean: "Ocean",
+  blush: "Blush",
+  stone: "Stone",
 };
 
 // Swatch + custom color + image upload picker, shared by the notes toolbar
@@ -52,7 +55,7 @@ export function BackgroundPicker({ compact = false }: { compact?: boolean }) {
   return (
     <div className={`background-picker${compact ? " compact" : ""}`}>
       <div
-        role="listbox"
+        role="group"
         aria-label={tr("Background colors")}
         className="background-swatches"
       >
@@ -60,8 +63,7 @@ export function BackgroundPicker({ compact = false }: { compact?: boolean }) {
           <button
             key={preset.id}
             type="button"
-            role="option"
-            aria-selected={background === preset.id}
+            aria-pressed={background === preset.id}
             aria-label={tr(presetTitles[preset.id])}
             className={`background-swatch ${background === preset.id ? "selected" : ""}`}
             style={{ background: preset.id === "default" ? "transparent" : swatch(preset.id) }}
@@ -72,9 +74,10 @@ export function BackgroundPicker({ compact = false }: { compact?: boolean }) {
             {background === preset.id ? <Check size={12} /> : null}
           </button>
         ))}
-      </div>
-      <div className="background-custom-row">
-        <label className="background-color-input" title={tr("Custom color")}>
+        <label
+          className="background-cell background-color-input"
+          title={tr("Custom color")}
+        >
           <input
             type="color"
             aria-label={tr("Custom color")}
@@ -84,28 +87,25 @@ export function BackgroundPicker({ compact = false }: { compact?: boolean }) {
               set(event.target.value);
             }}
           />
+          {background.startsWith("#") && !presets.some((p) => p.id === background) ? (
+            <Check size={12} className="background-cell-check" />
+          ) : null}
         </label>
         <button
           type="button"
-          className="background-image-upload"
-          aria-label={tr("Upload background image")}
-          title={tr("Upload background image")}
-          onClick={() => file.current?.click()}
+          className={`background-cell background-image-upload${imageMode ? " active" : ""}`}
+          aria-label={imageMode ? tr("Remove background image") : tr("Upload background image")}
+          title={imageMode ? tr("Remove background image") : tr("Upload background image")}
+          onClick={() => (imageMode ? set("default") : file.current?.click())}
         >
-          <ImagePlus size={15} />
+          {imageMode ? (
+            <span className="background-image-preview">
+              <img src={background} alt="" />
+            </span>
+          ) : (
+            <ImagePlus size={15} />
+          )}
         </button>
-        {imageMode ? (
-          <div className="background-image-preview">
-            <img src={background} alt="" />
-            <button
-              type="button"
-              aria-label={tr("Remove background image")}
-              onClick={() => set("default")}
-            >
-              <X size={11} />
-            </button>
-          </div>
-        ) : null}
         <input hidden ref={file} type="file" accept="image/png,image/jpeg,image/webp" onChange={pickImage} aria-label={tr("Upload background image")} />
       </div>
     </div>

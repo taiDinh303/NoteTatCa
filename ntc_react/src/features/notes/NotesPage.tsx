@@ -365,9 +365,9 @@ export default function NotesPage({
               value={pinFilter}
               onChange={setPinFilter}
             >
-              <option value="all">{tr("All notes")}</option>
-              <option value="pinned">{tr("Pinned only")}</option>
-              <option value="unpinned">{tr("Unpinned only")}</option>
+              <option value="all">{tr("All")}</option>
+              <option value="pinned">{tr("Pinned")}</option>
+              <option value="unpinned">{tr("Unpinned")}</option>
             </Select>
           ) : null}
           {!trash && !q && !reminderView && showFilters ? (
@@ -388,10 +388,10 @@ export default function NotesPage({
                 }
               }}
             >
-              <option value="manual">{tr("Manual order")}</option>
-              <option value="updated">{tr("Recently updated")}</option>
+              <option value="manual">{tr("Manual")}</option>
+              <option value="updated">{tr("Updated")}</option>
               <option value="created">{tr("Recently created")}</option>
-              <option value="title">{tr("Title (A–Z)")}</option>
+              <option value="title">{tr("Title")}</option>
             </Select>
           ) : null}
           {<div

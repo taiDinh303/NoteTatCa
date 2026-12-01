@@ -12,6 +12,7 @@ import {
   RefreshCw,
   LogIn,
   Copy,
+  Palette,
 } from "lucide-react";
 import {
   auth,
@@ -23,7 +24,6 @@ import { useAuth, useMe } from "../shared/hooks";
 import { ActionMenu, Avatar, Modal } from "../shared/ui";
 import { LoginForm } from "../features/auth/AuthPage";
 import { ZoomDropdown } from "../shared/ZoomMenu";
-import { AppearanceDropdown } from "../shared/AppearanceDropdown";
 
 export function ShellAccountMenu({
   onNavigate,
@@ -42,6 +42,9 @@ export function ShellAccountMenu({
   const me = useMe();
   const navigate = useNavigate();
   const base = settingsPath(state.session);
+  const appearancePath = isAdministrator(state.session)
+    ? "/admin/preferences/appearance"
+    : "/settings/appearance";
   function navigateTo(path: string) {
     void navigate(path);
     onNavigate?.();
@@ -73,7 +76,6 @@ export function ShellAccountMenu({
           mobile ? undefined : (
             <Fragment>
               <ZoomDropdown />
-              <AppearanceDropdown />
             </Fragment>
           )
         }
@@ -120,6 +122,11 @@ export function ShellAccountMenu({
             : []),
           ...(!guestMode
             ? [
+                {
+                  label: tr("Appearance"),
+                  icon: Palette,
+                  action: () => navigateTo(appearancePath),
+                },
                 {
                   label: tr("Account settings"),
                   icon: Settings,
