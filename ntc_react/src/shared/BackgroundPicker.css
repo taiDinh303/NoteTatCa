@@ -1,14 +1,6 @@
-.background-trigger {
-  position: relative;
-}
-
-.background-menu {
-  width: 232px;
-  padding: 10px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: var(--shadow);
+/* Shared workspace-background picker: swatch row + custom hex input.
+   Used inside the notes toolbar dropdown and the Appearance settings row. */
+.background-picker {
   display: grid;
   gap: 10px;
 }
@@ -20,6 +12,7 @@
 
 .background-swatch {
   flex: 1;
+  min-width: 28px;
   height: 30px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -45,7 +38,7 @@
   justify-content: center;
   width: 100%;
   height: 100%;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 600;
   letter-spacing: 0.3px;
   color: var(--muted);
@@ -88,6 +81,20 @@
   color: var(--red);
 }
 
-.workspace-toolbar .background-trigger {
-  background: transparent;
+/* Toolbar dropdown wraps the picker. */
+.background-menu {
+  width: 240px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+/* Settings row keeps the picker full-width. */
+.settings-background-row .background-swatches {
+  flex-wrap: wrap;
+}
+.settings-background-row .background-swatch {
+  min-width: 40px;
 }

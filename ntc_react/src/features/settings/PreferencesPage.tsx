@@ -16,6 +16,8 @@ import "./preferences.css";
 import { MascotSettings } from "../mascot/MascotSettings";
 import { useDesktopMascots } from "../mascot/desktopMascots";
 import type { Theme } from "../../shared/useTheme";
+import { BackgroundPicker } from "../../shared/BackgroundPicker";
+import "../../shared/BackgroundPicker.css";
 
 export default function PreferencesPage({
   section,
@@ -79,6 +81,10 @@ export default function PreferencesPage({
                 </button>
               ))}
             </div>
+          </div>
+          <div className="preferences-row settings-background-row">
+            <span>{tr("Workspace background")}</span>
+            <BackgroundPicker />
           </div>
           {!mobile ? <AppearanceZoomRow /> : null}
           {!administration ? <div className="preferences-row">
