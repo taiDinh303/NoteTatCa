@@ -3417,10 +3417,6 @@ td {
     translate: 0;
   }
 }
-[data-bg-image="1"] {
-  background-size: cover !important;
-  background-position: center !important;
-}
 [data-theme="dark"] {
   --canvas: #191c21;
   --surface: #22262c;

@@ -68,16 +68,19 @@ export function setTheme(next: Theme) {
 
 export function useTheme() {
   const resolvedTheme = useSyncExternalStore(subscribe, getTheme);
-  const stored = storedTheme();
+  // Track the stored mode (light/dark/auto) as a separate reactive source so
+  // every mode switch re-renders the consumer even when the resolved
+  // light/dark value is unchanged (e.g. "auto" on a dark OS then "dark").
+  const mode = useSyncExternalStore(subscribe, storedTheme);
 
   // Auto follows the OS scheme while it is the selected mode.
   useEffect(() => {
-    if (stored !== "auto") return;
+    if (mode !== "auto") return;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const follow = () => apply("auto");
     media.addEventListener("change", follow);
     return () => media.removeEventListener("change", follow);
-  }, [stored]);
+  }, [mode]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = resolvedTheme;
@@ -85,7 +88,7 @@ export function useTheme() {
 
   return {
     theme: resolvedTheme,
-    mode: stored,
+    mode,
     toggleTheme,
     setTheme,
   };

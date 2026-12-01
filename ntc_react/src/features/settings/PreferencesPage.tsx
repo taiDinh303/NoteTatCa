@@ -16,8 +16,6 @@ import "./preferences.css";
 import { MascotSettings } from "../mascot/MascotSettings";
 import { useDesktopMascots } from "../mascot/desktopMascots";
 import type { Theme } from "../../shared/useTheme";
-import { BackgroundPicker } from "../../shared/BackgroundPicker";
-import "../../shared/BackgroundPicker.css";
 import { useToolbarFiltersPreference } from "../../shared/toolbarFilters";
 
 export default function PreferencesPage({
@@ -83,10 +81,6 @@ export default function PreferencesPage({
                 </button>
               ))}
             </div>
-          </div>
-          <div className="preferences-row settings-background-row">
-            <span>{tr("Workspace background")}</span>
-            <BackgroundPicker />
           </div>
           <div className="preferences-row">
             <label htmlFor="toolbar-filters">{tr("Show filter & sort on the notes page")}</label>
