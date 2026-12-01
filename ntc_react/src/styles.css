@@ -3941,28 +3941,29 @@ td {
 
   .workspace-toolbar:not(.trash-toolbar) {
     margin-bottom: 20px;
-    /* Mobile: one straight row, all controls top/center-aligned, spread across
-       the full width with equal gaps. display:contents promotes New + filter +
-       sort + view-toggle to direct flex items. Each keeps its natural width
-       (selects size to their label so "Unpinned"/"Updated" never truncate;
-       the view-toggle stays compact — it is NOT forced to match the others),
-       and space-between leaves even gaps between all four. */
+    /* Mobile: one straight, centred row. display:contents promotes New +
+       filter + sort + view-toggle to direct flex items. New pins to the left
+       (margin-right:auto) and the filter/sort/view-toggle cluster right-aligns
+       with even 8px gaps. Each select holds a FIXED width equal to its widest
+       option label ("Unpinned"/"Created") so the row never re-flows when the
+       selected option changes. The view-toggle stays at its natural compact
+       width (not forced to match the selects). */
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 8px;
   }
   .workspace-toolbar:not(.trash-toolbar) > .row-actions {
     display: contents;
   }
   .workspace-toolbar:not(.trash-toolbar) .quick-capture {
-    margin-right: 0;
+    margin-right: auto;
     min-width: 0;
     flex: 0 0 auto;
   }
   .workspace-toolbar:not(.trash-toolbar) .row-actions .select-wrap {
-    width: auto;
+    width: 104px;
     flex: 0 0 auto;
   }
   .workspace-toolbar:not(.trash-toolbar) .row-actions .view-toggle {
