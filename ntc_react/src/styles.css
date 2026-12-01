@@ -884,11 +884,15 @@ strong {
 .trash-toolbar .trash-retention span { min-width: 0; overflow-wrap: anywhere; }
 .trash-toolbar > .row-actions { flex-shrink: 0; }
 
-/* Toolbar selects size to their (short) labels instead of stretching. */
-.workspace-toolbar .select-wrap {
-  flex: 0 1 auto;
-  width: auto;
-  min-width: 0;
+/* Toolbar selects use a fixed width so the trigger never resizes when the
+   selected label changes (All→Unpinned, Manual→Created, …) — no jump. The
+   fixed width is desktop-only; mobile distributes controls evenly instead. */
+@media (min-width: 601px) {
+  .workspace-toolbar .select-wrap {
+    flex: 0 0 auto;
+    width: 118px;
+    min-width: 0;
+  }
 }
 .workspace-toolbar .select-trigger {
   flex: none;
@@ -3933,8 +3937,34 @@ td {
     font-size: 11px;
   }
 
-  .workspace-toolbar {
+  .workspace-toolbar:not(.trash-toolbar) {
     margin-bottom: 20px;
+    /* Mobile: lay the controls out in a 4-column grid so New / filter / sort /
+       view-toggle each get an equal cell with equal gaps. display:contents on
+       the .row-actions wrapper lets its children flow into the grid directly.
+       Trash keeps its flex layout (retention notice stays full-width). */
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    align-items: center;
+  }
+  .workspace-toolbar:not(.trash-toolbar) > .row-actions {
+    display: contents;
+  }
+  .workspace-toolbar:not(.trash-toolbar) .quick-capture {
+    min-width: 0;
+    margin-right: 0;
+    justify-content: center;
+  }
+  .workspace-toolbar:not(.trash-toolbar) .row-actions .select-wrap {
+    width: 100%;
+    min-width: 0;
+  }
+  .workspace-toolbar:not(.trash-toolbar) .row-actions .view-toggle {
+    width: 100%;
+    min-width: 0;
+    margin-left: 0;
+    justify-content: space-around;
   }
 
   .section-heading h2 {

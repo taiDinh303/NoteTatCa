@@ -1,3 +1,12 @@
+## Toolbar width cố định + mobile trải đều (frontend) — 2026-12-01
+
+- Yêu cầu (chủ dự án): (1) thanh công cụ notes — các nút/select dùng width cố định, không co khít theo chữ nữa, để đổi lựa chọn (All→Unpinned, Manual→Created…) không bị nhảy/thay đổi width; (2) trên điện thoại cho các control trải đều hết width, gap bằng nhau.
+- **Desktop (min-width 601px)** `styles.css`: `.workspace-toolbar .select-wrap` giờ `flex:0 0 auto; width:118px` (scop bằng `@media (min-width:601px)`), trigger `flex:none` → mỗi select giữ đúng 118px mọi trạng thái. Nút view-toggle/grid-list + New vẫn size cố định sẵn (26px icon, `min-width:90px`). 118px vừa label dài nhất (Unpinned/Updated/Created ≈ 7 ký tự).
+- **Mobile (max-width 600px, block sẵn có)** `styles.css`: `.workspace-toolbar` đổi sang `display:grid; grid-template-columns:repeat(4,1fr); gap:8px` + `.row-actions{display:contents}` để 4 control (New / Filter / Sort / View-toggle) mỗi thứ chiếm 1 cột bằng nhau, gap 8px đều nhau; `.quick-capture` bỏ `margin-right:auto` + `justify-content:center`, `.view-toggle` bỏ `margin-left` + `justify-content:space-around`, select `width:100%`. Kết quả: 4 ô đều + 3 gap 8px = trải rộng full-width, không nhảy khi đổi lựa chọn.
+- Không đụng JSX/TS (`NotesPage.tsx`/`ui.tsx` giữ nguyên); chỉ CSS. Không e2e nào đo width select trong toolbar (mobile-layout/mobile-install chỉ click option theo tên) → không phải đồng bộ e2e.
+- Validation: `npm run typecheck` EXIT 0; `npm run lint` EXIT 0; `npm test` = 22 files / 171 pass; `npm run build` PASS. E2E chưa chạy (fixture dotnet thiếu trong CI — lỗi môi trường có sẵn).
+- Phạm vi: `ntc_react/src/styles.css` (block desktop-scoped select-wrap fixed width + block mobile 600px grid) + entry này.
+
 ## Fix theme radio (Light↔Auto↔Dark) + xoá hẳn nền workspace (frontend) — 2026-12-01
 
 - Yêu cầu (chủ dự án): (1) bug — chọn Light → Match system rồi không bấm được Dark (phải quay về Light mới mở được 2 nút còn lại); (2) bỏ TẤT CẢ chức năng đổi background nền danh sách note (đổi ý).
