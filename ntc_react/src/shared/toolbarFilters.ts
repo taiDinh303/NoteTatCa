@@ -25,6 +25,8 @@ export function useToolbarFiltersPreference() {
     try {
       localStorage.setItem(key, String(!visible));
       window.dispatchEvent(new Event(event));
-    } catch {}
+    } catch {
+      /* Storage unavailable: toggle applies in this tab only. */
+    }
   }] as const;
 }

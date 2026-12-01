@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { Check, ImagePlus } from "lucide-react";
 import { t as tr, useLanguage } from "./i18n";
 import {
@@ -24,9 +24,6 @@ export function BackgroundPicker({ compact = false }: { compact?: boolean }) {
   useLanguage();
   const { background, presets, set } = useWorkspaceBackground();
   const file = useRef<HTMLInputElement>(null);
-  const [color, setColor] = useState(() =>
-    background.startsWith("#") ? background : "#f4f1ea",
-  );
 
   const activeTheme =
     document.documentElement.dataset.theme === "dark" ? "dark" : "light";
@@ -36,6 +33,12 @@ export function BackgroundPicker({ compact = false }: { compact?: boolean }) {
     return activeTheme === "dark" ? preset.dark : preset.light;
   };
   const imageMode = isBackgroundImage(background);
+  // The native color input is controlled by the stored value; a custom hex
+  // shows live, otherwise fall back to a neutral default so the swatch renders.
+  const customHex =
+    background.startsWith("#") && !presets.some((p) => p.id === background)
+      ? background
+      : "#f4f1ea";
 
   function pickImage(event: React.ChangeEvent<HTMLInputElement>) {
     const f = event.target.files?.[0];
@@ -46,11 +49,6 @@ export function BackgroundPicker({ compact = false }: { compact?: boolean }) {
     reader.onload = () => set(String(reader.result));
     reader.readAsDataURL(f);
   }
-
-  useEffect(() => {
-    // Keep the color input in sync when selection is reset elsewhere.
-    if (!background.startsWith("#")) setColor("#f4f1ea");
-  }, [background]);
 
   return (
     <div className={`background-picker${compact ? " compact" : ""}`}>
@@ -75,19 +73,16 @@ export function BackgroundPicker({ compact = false }: { compact?: boolean }) {
           </button>
         ))}
         <label
-          className="background-cell background-color-input"
+          className={`background-cell background-color-input${customHex !== "#f4f1ea" ? " active" : ""}`}
           title={tr("Custom color")}
         >
           <input
             type="color"
             aria-label={tr("Custom color")}
-            value={background.startsWith("#") && !presets.some((p) => p.id === background) ? background : color}
-            onChange={(event) => {
-              setColor(event.target.value);
-              set(event.target.value);
-            }}
+            value={customHex}
+            onChange={(event) => set(event.target.value)}
           />
-          {background.startsWith("#") && !presets.some((p) => p.id === background) ? (
+          {customHex !== "#f4f1ea" ? (
             <Check size={12} className="background-cell-check" />
           ) : null}
         </label>

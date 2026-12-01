@@ -55,7 +55,9 @@ export function useWorkspaceBackground() {
   const set = useCallback((next: string) => {
     try {
       localStorage.setItem(key, next);
-    } catch {}
+    } catch {
+      /* Storage unavailable: the change still applies in this tab. */
+    }
     window.dispatchEvent(new Event(event));
   }, []);
 
