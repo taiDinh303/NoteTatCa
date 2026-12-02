@@ -21,6 +21,8 @@ export function HiddenSidebar({
   const guestMode = auth.status === "guest";
   const [params] = useSearchParams();
   const trashActive = params.get("trash") === "1";
+  const remindersActive = params.get("reminders") === "1";
+  const labelActive = Boolean(params.get("label"));
 
   const query = useLabels();
   const allLabels = query.data?.pages.flatMap((p) => p.items) ?? [];
@@ -34,15 +36,23 @@ export function HiddenSidebar({
     <>
       {/* Primary nav — mirrors main sidebar items/positions, links to hidden equivalents */}
       <nav className="primary-nav" aria-label={tr("Hidden notes")}>
-        <NavLink to="/hidden-notes" onClick={onNavigate} end>
+        <Link
+          to="/hidden-notes"
+          onClick={onNavigate}
+          className={!trashActive && !remindersActive && !labelActive ? "active" : ""}
+        >
           <FileText size={19} />
           {tr("All notes")}
-        </NavLink>
+        </Link>
         {!guestMode ? (
-          <NavLink to="/reminders" onClick={onNavigate}>
+          <Link
+            to="/hidden-notes?reminders=1"
+            onClick={onNavigate}
+            className={remindersActive ? "active" : ""}
+          >
             <CalendarDays size={19} />
             {tr("Reminders")}
-          </NavLink>
+          </Link>
         ) : null}
         <Link
           to="/hidden-notes?trash=1"
@@ -67,11 +77,23 @@ export function HiddenSidebar({
         <span>{tr("YOUR LABELS")}</span>
         <Tag size={14} />
       </button>
-      <SidebarLabels labels={allLabels} onNavigate={onNavigate}>
+      <SidebarLabels
+        labels={allLabels}
+        onNavigate={onNavigate}
+        labelPath={(label) => `/hidden-notes?label=${label.id}`}
+      >
         {allLabels.length === 0 ? (
           <p className="sidebar-hint">
             {tr("A place for every kind of idea.")}
           </p>
+        ) : null}
+        {query.hasNextPage ? (
+          <button
+            className="sidebar-more"
+            onClick={() => void query.fetchNextPage()}
+          >
+            {tr("Load more labels")}
+          </button>
         ) : null}
       </SidebarLabels>
 

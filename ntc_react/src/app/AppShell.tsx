@@ -334,11 +334,17 @@ export default function AppShell() {
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
+            const sp = new URLSearchParams();
+            if (hiddenList)
+              for (const key of ["trash", "reminders", "label"]) {
+                const val = params.get(key);
+                if (val) sp.set(key, val);
+              }
+            if (displaySearch) sp.set("q", displaySearch);
+            const qs = sp.toString();
             navigate(
               (hiddenList ? "/hidden-notes" : "/notes") +
-                (displaySearch
-                  ? "?q=" + encodeURIComponent(displaySearch)
-                  : ""),
+                (qs ? `?${qs}` : ""),
             );
           }}
         >

@@ -62,10 +62,12 @@ function Row({
   label,
   onNavigate,
   clickGuardRef,
+  labelPath,
 }: {
   label: Label;
   onNavigate: () => void;
   clickGuardRef: React.RefObject<number>;
+  labelPath: (label: Label) => string;
 }) {
   const {
     setNodeRef,
@@ -99,7 +101,7 @@ function Row({
       }}
     >
       <NavLink
-        to={`/labels/${label.id}`}
+        to={labelPath(label)}
         onClick={(event) => {
           if (performance.now() < clickGuardRef.current) {
             event.preventDefault();
@@ -129,10 +131,12 @@ export function SidebarLabels({
   labels,
   children,
   onNavigate,
+  labelPath = (label: Label) => `/labels/${label.id}`,
 }: {
   labels: Label[];
-  children: React.ReactNode;
+  children?: React.ReactNode;
   onNavigate: () => void;
+  labelPath?: (label: Label) => string;
 }) {
   useLanguage();
   const auth = useAuth();
@@ -202,6 +206,7 @@ export function SidebarLabels({
               label={label}
               onNavigate={onNavigate}
               clickGuardRef={clickGuardRef}
+              labelPath={labelPath}
             />
           ))}
         </SortableContext>

@@ -1,3 +1,15 @@
+## Hidden sidebar hoàn toàn trong-area: All/Reminders/Trash/label chỉ hiện NOTE ẨN, chỉ "Exit" mới về chính (backend + frontend) — 2026-12-02
+
+- **Yêu cầu (chủ sở hữu)**: ẩn trong-area — bấm "All notes" hiện TẤT CẢ note ẩn; bấm "Trash" hiện trash của note ẩn; bấm label (vd Email) chỉ hiện note ẩn có label Email; CHỈ "Exit hidden mode" mới về màn hình chính.
+- **Backend `HiddenNotesController.List` (V1)**: thêm query param `tagId` + `reminders` → forward vào `NoteService.QueryAsync(..., tagId, hasReminder, hidden:true)`. `trash:true` giữ `hidden:true` (trash của note ẩn = note vừa hidden vừa trashed — đúng scope). Không đổi schema, chỉ expose filter đã có sẵn trong service.
+- **Frontend `HiddenNotes.tsx`**: `VaultPage` đọc `?reminders=1` + `?label=<id>` từ URL (thêm vào `?trash=1` có sẵn). `vaultListKey` (vaultRuntime.ts) mở rộng thêm 2 chiều `reminders` + `label` (key cache không trộn). `load()` build query string mới có `reminders`/`tagId` khi có. `HiddenNotes()` key remount theo scope (t/r/l) để filter đổi là mount lại.
+- **`SidebarLabels.tsx`**: thêm prop tùy chọn `labelPath(label) => string` (default `/labels/<id>` như cũ) — main Sidebar giữ nguyên; HiddenSidebar truyền `labelPath = /hidden-notes?label=<id>` để click label vẫn nằm trong-area hidden.
+- **`HiddenSidebar.tsx`**: Reminders → `/hidden-notes?reminders=1` (active theo param); label dùng `labelPath` hidden-scoped; "All notes" active state thủ công (không active khi có trash/reminders/label param). Exit = duy nhất nút về `/notes`. Thêm "Load more labels" theo main.
+- **`AppShell.tsx` (top-bar search)**: submit tìm kiếm trong hidden-area giữ `trash/reminders/label` params hiện có (trước đây chỉ giữ `q`, làm mất filter khi gõ tìm kiếm).
+- **Test backend `HiddenNotesTests.cs`**: thêm `Hidden_list_filters_by_tag_and_reminders_among_hidden_notes_only` — 3 note (1 hidden+label, 1 visible+label, 1 hidden+reminder); assert `/hidden-notes?tagId=` chỉ trả hidden-note có label (không trả visible-note cùng label), `/hidden-notes?reminders=true` trả hidden-note có reminder.
+- Validation: `tsc -b` EXIT 0; eslint (6 file) EXIT 0; `vitest run` = 22 files / 171 pass; `vite build` PASS. Backend: **NOT RUN** (không có .NET SDK trong sandbox; controller/test compile thủ công, cần `dotnet test` ở máy owner để xác nhận test integration mới). E2E Playwright chưa chạy (fixture .NET port 5199 không có, CI fail sẵn từ 23/11).
+- Phạm vi: `ntc_aspnet/NTC.API/Controllers/V1/HiddenNotesController.cs`, `ntc_aspnet/NTC.Tests/Integration/HiddenNotesTests.cs`, `ntc_react/src/{features/hidden/{HiddenSidebar.tsx,HiddenNotes.tsx,vaultRuntime.ts}, features/labels/SidebarLabels.tsx, app/AppShell.tsx}`, `docs/worklog.md` (entry này).
+
 ## Hidden sidebar giống sidebar chính (All notes/Reminders/Trash + chung labels + Exit ở dưới cùng) (frontend) — 2026-12-02
 
 - **Yêu cầu (chủ sở hữu)**: sidebar hidden notes trông giống hệt sidebar mặc định — các mục All notes, Reminders, Trash ở đúng vị trí, đúng chữ; dùng chung section labels (YOUR LABELS) với nhau; **màn hình chính (All notes/label view) không hiện note ẩn chứa label đó**; nút "quay về / thoát hidden" để **dưới cùng**.

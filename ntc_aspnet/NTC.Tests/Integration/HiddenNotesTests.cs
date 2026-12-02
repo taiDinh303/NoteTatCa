@@ -63,4 +63,27 @@ public sealed class HiddenNotesTests {
   var note=await ApiFactory.Data(await owner.PostAsJsonAsync("/api/v1/notes",new{title="Ordinary",content="Fixture",isHidden=true}));
   using var scope=f.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<DatabaseContext>();Assert.False((await db.Notes.SingleAsync(x=>x.Id==note.GetProperty("id").GetGuid())).IsHidden);
  }
+ [Fact] public async Task Hidden_list_filters_by_tag_and_reminders_among_hidden_notes_only() {
+  using var f=new ApiFactory();await f.InitializeAsync();var login=await f.LoginAsync();using var owner=login.Client;
+  await ApiFactory.Data(await owner.PostAsJsonAsync("/api/v1/hidden-notes/configure",new{kind="pin",secret="123456"}));await Unlock(owner);
+  var label=await ApiFactory.Data(await owner.PostAsJsonAsync("/api/v1/tags",new{name="Email"}));var tag=label.GetProperty("id").GetGuid();
+  // 1) hidden note carrying the label.
+  var hidden=await ApiFactory.Note(owner,"Hidden with label");
+  await ApiFactory.Data(await owner.PutAsJsonAsync($"/api/v1/notes/{hidden.GetProperty("id").GetGuid()}/tags/{tag}",null));
+  await ApiFactory.Data(await owner.PatchAsJsonAsync($"/api/v1/hidden-notes/{hidden.GetProperty("id").GetGuid()}/visibility",new{hidden=true,version=hidden.GetProperty("version").GetGuid()}));
+  // 2) visible note carrying the same label — must not appear in the hidden tag list.
+  var plain=await ApiFactory.Note(owner,"Visible with label");
+  await ApiFactory.Data(await owner.PutAsJsonAsync($"/api/v1/notes/{plain.GetProperty("id").GetGuid()}/tags/{tag}",null));
+  // 3) hidden note with a reminder.
+  var withReminder=await ApiFactory.Note(owner,"Hidden reminder");
+  await ApiFactory.Data(await owner.PostAsJsonAsync($"/api/v1/notes/{withReminder.GetProperty("id").GetGuid()}/reminders",new{reminderAt=DateTimeOffset.UtcNow.AddDays(1),timeZoneId="Asia/Ho_Chi_Minh"}));
+  await ApiFactory.Data(await owner.PatchAsJsonAsync($"/api/v1/hidden-notes/{withReminder.GetProperty("id").GetGuid()}/visibility",new{hidden=true,version=withReminder.GetProperty("version").GetGuid()}));
+  var tagged=await ApiFactory.Data(await owner.GetAsync($"/api/v1/hidden-notes?tagId={tag}"));
+  var taggedIds=tagged.GetProperty("items").EnumerateArray().Select(x=>x.GetProperty("id").ToString()).ToList();
+  Assert.Contains(hidden.GetProperty("id").ToString(),taggedIds);
+  Assert.DoesNotContain(plain.GetProperty("id").ToString(),taggedIds);
+  var reminded=await ApiFactory.Data(await owner.GetAsync("/api/v1/hidden-notes?reminders=true"));
+  var remindedIds=reminded.GetProperty("items").EnumerateArray().Select(x=>x.GetProperty("id").ToString()).ToList();
+  Assert.Contains(withReminder.GetProperty("id").ToString(),remindedIds);
+ }
 }
