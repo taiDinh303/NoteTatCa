@@ -65,7 +65,7 @@ export default function HiddenNotes() {
   if (session.status !== "authenticated")
     return <section className="vault-page vault-waiting"><Spinner /></section>;
   const sp = new URLSearchParams(location.search);
-  const viewScope = `t${sp.get("trash") === "1"}:r${sp.get("reminders") === "1"}:l${sp.get("label") ?? ""}`;
+  const viewScope = `t${sp.get("trash") === "1"}:l${sp.get("label") ?? ""}`;
   return (
     <QueryClientProvider client={vaultCache}>
       <VaultPage key={`${auth.identity()}:${location.pathname}:${viewScope}`} />
@@ -78,7 +78,6 @@ function VaultPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const trash = searchParams.get("trash") === "1";
-  const reminders = searchParams.get("reminders") === "1";
   const labelId = searchParams.get("label");
   const searchQuery = new URLSearchParams(location.search).get("q") ?? "";
   const hideId =
@@ -98,7 +97,7 @@ function VaultPage() {
   const [selectedAction, setSelectedAction] = useState<NoteOpenAction>();
   const [deleting, setDeleting] = useState<Note>();
   const [trashPreview, setTrashPreview] = useState<Note>();
-  const initialList = () => isVaultUnlocked() ? vaultCache.getQueryData<Page<Note>>(vaultListKey(trash, searchQuery, 1, reminders, labelId ?? "")) : undefined;
+  const initialList = () => isVaultUnlocked() ? vaultCache.getQueryData<Page<Note>>(vaultListKey(trash, searchQuery, 1, labelId ?? "")) : undefined;
   const [items, setItems] = useState<Note[]>(() => initialList()?.items ?? []);
   const [listLoading, setListLoading] = useState(() => !initialList());
   const [page, setPage] = useState(1);
@@ -173,14 +172,13 @@ function VaultPage() {
     async (next = 1, inTrash = trash) => {
       const generation = epoch.current;
       const request = ++listRequest.current;
-      const keyFor = (p: number) => vaultListKey(inTrash, searchQuery, p, reminders, labelId ?? "");
+      const keyFor = (p: number) => vaultListKey(inTrash, searchQuery, p, labelId ?? "");
       const cached = next === 1 ? vaultCache.getQueryData<Page<Note>>(keyFor(1)) : undefined;
       if (next === 1) { setItems(cached?.items ?? []); setListLoading(!cached); }
       const params = new URLSearchParams({
         pageNumber: String(next),
         pageSize: "100",
         trash: String(inTrash),
-        reminders: String(reminders),
       });
       if (searchQuery) params.set("q", searchQuery);
       if (labelId) params.set("tagId", labelId);
@@ -197,7 +195,7 @@ function VaultPage() {
       setPage(next);
       setHasNext(result.hasNextPage);
     },
-    [trash, reminders, labelId, searchQuery],
+    [trash, labelId, searchQuery],
   );
   useEffect(() => {
     active.current = unlocked;

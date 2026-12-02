@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate, useLocation, useSearchParams } from "react-router-dom";
-import { ArrowLeft, CalendarDays, FileText, Settings, Trash2, LifeBuoy, Tag, Bell } from "lucide-react";
+import { ArrowLeft, FileText, Settings, Trash2, LifeBuoy, Tag, Bell } from "lucide-react";
 import { useAuth, useLabels } from "../../shared/hooks";
 import { t as tr, useLanguage } from "../../shared/i18n";
 import { SidebarLabels } from "../labels/SidebarLabels";
@@ -21,7 +21,6 @@ export function HiddenSidebar({
   const guestMode = auth.status === "guest";
   const [params] = useSearchParams();
   const trashActive = params.get("trash") === "1";
-  const remindersActive = params.get("reminders") === "1";
   const labelActive = Boolean(params.get("label"));
 
   const query = useLabels();
@@ -39,21 +38,11 @@ export function HiddenSidebar({
         <Link
           to="/hidden-notes"
           onClick={onNavigate}
-          className={!trashActive && !remindersActive && !labelActive ? "active" : ""}
+          className={!trashActive && !labelActive ? "active" : ""}
         >
           <FileText size={19} />
           {tr("All notes")}
         </Link>
-        {!guestMode ? (
-          <Link
-            to="/hidden-notes?reminders=1"
-            onClick={onNavigate}
-            className={remindersActive ? "active" : ""}
-          >
-            <CalendarDays size={19} />
-            {tr("Reminders")}
-          </Link>
-        ) : null}
         <Link
           to="/hidden-notes?trash=1"
           onClick={onNavigate}

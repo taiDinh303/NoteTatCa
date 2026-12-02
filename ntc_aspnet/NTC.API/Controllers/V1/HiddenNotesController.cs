@@ -24,8 +24,8 @@ public sealed class HiddenNotesController(INoteVaultService vault,INoteService n
   var requestId=Guid.TryParse(key,out var parsed)&&parsed!=Guid.Empty?parsed:throw DomainErrors.Invalid("An idempotency key is required.");
   var note=await notes.CreateAsync(request.ToCreate(requestId),hidden:true);return CreatedResource($"/api/v1/notes/{note.Id}",await notes.GetByIdAsync(note.Id));
  }
- [HttpGet] [ProducesResponseType(typeof(BaseResponse<BasePaginatedList<NoteResponseModelView>>),200)] public async Task<IActionResult> List(int pageNumber=1,int pageSize=20,string? q=null,bool trash=false,Guid? tagId=null,bool reminders=false){
-  if(!access.HiddenNotesUnlocked)throw DomainErrors.Forbidden();return Success(await notes.QueryAsync(pageNumber,pageSize,search:q,tagId:tagId,trash:trash,hasReminder:reminders,hidden:true));
+ [HttpGet] [ProducesResponseType(typeof(BaseResponse<BasePaginatedList<NoteResponseModelView>>),200)] public async Task<IActionResult> List(int pageNumber=1,int pageSize=20,string? q=null,bool trash=false,Guid? tagId=null){
+  if(!access.HiddenNotesUnlocked)throw DomainErrors.Forbidden();return Success(await notes.QueryAsync(pageNumber,pageSize,search:q,tagId:tagId,trash:trash,hidden:true));
  }
  [HttpPatch("{id:guid}/visibility")] [ProducesResponseType(typeof(BaseResponse<bool>),200)] public async Task<IActionResult> Visibility(Guid id,VaultNoteRequest request){await vault.SetHiddenAsync(id,request);return Success(true);}
 }

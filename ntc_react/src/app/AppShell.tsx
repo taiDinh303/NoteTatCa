@@ -336,7 +336,7 @@ export default function AppShell() {
             e.preventDefault();
             const sp = new URLSearchParams();
             if (hiddenList)
-              for (const key of ["trash", "reminders", "label"]) {
+              for (const key of ["trash", "label"]) {
                 const val = params.get(key);
                 if (val) sp.set(key, val);
               }

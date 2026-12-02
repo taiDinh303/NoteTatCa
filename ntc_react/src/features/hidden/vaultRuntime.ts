@@ -359,4 +359,4 @@ export function loadVaultStatus() {
     },
   });
 }
-export const vaultListKey = (trash = false, q = "", page = 1, reminders = false, label = "") => ["vault-list", trash, q, reminders, label, page];
+export const vaultListKey = (trash = false, q = "", page = 1, label = "") => ["vault-list", trash, q, label, page];
