@@ -1,3 +1,14 @@
+## Hidden sidebar giống sidebar chính (All notes/Reminders/Trash + chung labels + Exit ở dưới cùng) (frontend) — 2026-12-02
+
+- **Yêu cầu (chủ sở hữu)**: sidebar hidden notes trông giống hệt sidebar mặc định — các mục All notes, Reminders, Trash ở đúng vị trí, đúng chữ; dùng chung section labels (YOUR LABELS) với nhau; **màn hình chính (All notes/label view) không hiện note ẩn chứa label đó**; nút "quay về / thoát hidden" để **dưới cùng**.
+- **HiddenSidebar.tsx (viết lại)**: mirror cấu trúc chính xác của `Sidebar` (component cục bộ trong AppShell): `.primary-nav` = All notes (→ /hidden-notes) + Reminders (→ /reminders, ẩn khi guest) + Trash (→ /hidden-notes?trash=1, active theo param); heading `YOUR LABELS` (mở LabelsManager qua prop `onLabels`) + `SidebarLabels` chung (dùng `useLabels()`); `.sidebar-bottom` = Settings + Notifications + Help & feedback (ẩn khi guest) + **nút "Exit hidden mode" đặt cuối** (→ /notes, replace). Nhận thêm prop `onLabels` để mở LabelsManager giống sidebar chính.
+- **AppShell.tsx**: truyền `onLabels={openLabels}` (desktop) và `onLabels={() => setManageLabels(true)}` (drawer) cho `HiddenSidebar`.
+- **HiddenNotes.css**: `.hidden-sidebar-exit` chuyển xuống dưới (margin-top, padding/gap thu nhỏ, nằm trong `.sidebar-bottom`); bỏ `.hidden-sidebar-heading` (không dùng).
+- **E2E (hidden-notes.spec.ts)**: đổi link "Hidden trash"→"Trash", "All hidden notes"→"All notes" (vùng hidden sidebar giờ dùng chữ sidebar chính); test "Exit hidden mode" trong drawer giữ nguyên.
+- **Xác minh không lộ note ẩn ra màn hình chính**: backend `NoteService.QueryAsync` luôn filter `x.IsHidden == hidden` (default `hidden:false`) → /notes, /labels/:id, /reminders, /trash đều loại note ẩn; note ẩn chỉ truy cập qua vault API `/hidden-notes` (token riêng), không vào offline notes cache (offline cache `hiddenIds` chặn đọc note ẩn). Chủ sở hữu chấp nhận dùng chung label.
+- Validation: `tsc -b` EXIT 0; eslint (HiddenSidebar.tsx, AppShell.tsx) EXIT 0; `vitest run` = 22 files (presetAnchors fail khi chạy full suite do worker-spawn contention, chạy riêng = 2 pass 206ms — không liên quan thay đổi này); `vite build` PASS. E2E chưa chạy (fixture .NET không có trong sandbox; CI đang fail sẵn từ 23/11).
+- Phạm vi: `ntc_react/src/features/hidden/{HiddenSidebar.tsx,HiddenNotes.css}`, `ntc_react/src/app/AppShell.tsx`, `ntc_react/e2e/hidden-notes.spec.ts` + entry này.
+
 ## Overhaul HiddenNotes: bỏ filter/3-chấm/lock, sidebar riêng, change-lock trong avatar, unlock giữ qua reload (frontend) — 2026-12-01
 
 - Yêu cầu (chủ dự án): (1) HiddenNotes bỏ luôn filter sort; (2) bỏ hình ổ khóa (mỗi lần vào lại hidden note đều phải nhập lại pass); (3) bỏ nút 3 chấm bên trái grid/list; (4) chuyển "Change lock" vào dropdown avatar (lúc đang ở hidden notes); (5) làm sidebar riêng cho hidden note; (6) thêm mục quay lại (thoát khỏi chế độ hidden).

@@ -403,7 +403,7 @@ export default function AppShell() {
         aria-hidden={sidebarHidden}
       >
         {hiddenArea ? (
-          <HiddenSidebar onNavigate={keepNavigation} />
+          <HiddenSidebar onLabels={openLabels} onNavigate={keepNavigation} />
         ) : (
           <Sidebar onLabels={openLabels} onNavigate={keepNavigation} />
         )}
@@ -423,7 +423,11 @@ export default function AppShell() {
         className="navigation-drawer workspace-drawer"
       >
         {hiddenArea ? (
-          <HiddenSidebar mobile onNavigate={() => setMobile(false)} />
+          <HiddenSidebar
+            mobile
+            onLabels={() => setManageLabels(true)}
+            onNavigate={() => setMobile(false)}
+          />
         ) : (
           <Sidebar
             mobile

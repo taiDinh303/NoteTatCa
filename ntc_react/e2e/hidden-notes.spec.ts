@@ -385,7 +385,7 @@ test("email reset keeps hidden notes and hidden trash restores privately", async
     page.getByRole("button", { name: "Close", exact: true }),
   ).toBeHidden();
   await expect(page.locator(".vault-page .note-card")).toHaveCount(0);
-  await page.getByRole("link", { name: "Hidden trash", exact: true }).click();
+  await page.getByRole("link", { name: "Trash", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Private reset fixture", exact: true }),
   ).toBeVisible();
@@ -393,7 +393,7 @@ test("email reset keeps hidden notes and hidden trash restores privately", async
     .getByRole("button", { name: "Restore Private reset fixture", exact: true })
     .click();
   await expect(page.locator(".vault-page .note-card")).toHaveCount(0);
-  await page.getByRole("link", { name: "All hidden notes", exact: true }).click();
+  await page.getByRole("link", { name: "All notes", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Private reset fixture", exact: true }),
   ).toBeVisible();
@@ -406,7 +406,7 @@ test("email reset keeps hidden notes and hidden trash restores privately", async
   await page
     .getByRole("menuitem", { name: "Move to trash", exact: true })
     .click();
-  await page.getByRole("link", { name: "Hidden trash", exact: true }).click();
+  await page.getByRole("link", { name: "Trash", exact: true }).click();
   await page
     .getByRole("button", {
       name: "Delete Private reset fixture permanently",
