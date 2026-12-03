@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import {
   DndContext,
   MouseSensor,
@@ -63,11 +63,13 @@ function Row({
   onNavigate,
   clickGuardRef,
   labelPath,
+  manualActive,
 }: {
   label: Label;
   onNavigate: () => void;
   clickGuardRef: React.RefObject<number>;
   labelPath: (label: Label) => string;
+  manualActive?: (label: Label) => boolean;
 }) {
   const {
     setNodeRef,
@@ -81,6 +83,19 @@ function Row({
     id: label.id,
     transition: { duration: 200, easing: "ease-out" },
   });
+  const linkContent = (
+    <>
+      <Hash size={17} style={{ color: label.color ?? undefined }} />
+      <span>{label.name}</span>
+    </>
+  );
+  const guardClick = (event: React.MouseEvent) => {
+    if (performance.now() < clickGuardRef.current) {
+      event.preventDefault();
+      return;
+    }
+    onNavigate();
+  };
   return (
     <div
       ref={setNodeRef}
@@ -100,20 +115,20 @@ function Row({
         listeners?.onTouchStart?.(event);
       }}
     >
-      <NavLink
-        to={labelPath(label)}
-        onClick={(event) => {
-          if (performance.now() < clickGuardRef.current) {
-            event.preventDefault();
-            return;
-          }
-          onNavigate();
-        }}
-        draggable={false}
-      >
-        <Hash size={17} style={{ color: label.color ?? undefined }} />
-        <span>{label.name}</span>
-      </NavLink>
+      {manualActive ? (
+        <Link
+          to={labelPath(label)}
+          onClick={guardClick}
+          draggable={false}
+          className={manualActive(label) ? "active" : ""}
+        >
+          {linkContent}
+        </Link>
+      ) : (
+        <NavLink to={labelPath(label)} onClick={guardClick} draggable={false}>
+          {linkContent}
+        </NavLink>
+      )}
       <button
         type="button"
         ref={setActivatorNodeRef}
@@ -132,11 +147,13 @@ export function SidebarLabels({
   children,
   onNavigate,
   labelPath = (label: Label) => `/labels/${label.id}`,
+  manualActive,
 }: {
   labels: Label[];
   children?: React.ReactNode;
   onNavigate: () => void;
   labelPath?: (label: Label) => string;
+  manualActive?: (label: Label) => boolean;
 }) {
   useLanguage();
   const auth = useAuth();
@@ -207,6 +224,7 @@ export function SidebarLabels({
               onNavigate={onNavigate}
               clickGuardRef={clickGuardRef}
               labelPath={labelPath}
+              manualActive={manualActive}
             />
           ))}
         </SortableContext>

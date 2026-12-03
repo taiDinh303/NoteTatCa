@@ -1,3 +1,40 @@
+## Hidden notes UI: 8 chỉnh sửa (lock-screen không sidebar, count badge, settings giữ trong-area, bỏ reminder, card spacing, exit nav-style, toast sai khoá, giảm loading) (frontend) — 2026-12-03
+
+- **Yêu cầu (chủ sở hữu, 8 mục kèm 8 ảnh)**: (1) màn hình mở khóa (vault chưa unlock) KHÔNG hiện sidebar — chỉ hiện form mở khóa; (2) hidden sidebar thiếu số lượng note (điểm tròn + số) ở "All notes"/"Trash" như sidebar chính + label đang bị hiện sáng (active) sai; (3) nhấn Settings/Notifications/Help vẫn giữ sidebar hidden (không thoát về màn hình chính); (4) bỏ "Add reminder" trong dropdown/menu của card hidden; (5) card hidden note: tiêu đề và nội dung bị cách quá xa so với card màn hình chính; (6) giữ chữ "A little space. All yours." + chuyển nút "Exit" sang style như các nav item (All notes/Trash/Settings), đặt dưới Help & feedback; (7) khi sai mã khóa: hiện một thông báo (toast) rồi mờ dần biến mất, reset hình khóa, không chiếm chỗ, input khóa dịch xuống; (8) cải thiện/giảm loading khi tải hidden note (màn hình chính không có loading).
+
+- **AppShell.tsx (mục 1, 3)**: `lockScreen = hiddenArea && !vaultUnlocked`; `showHiddenSidebar = (hiddenArea || hiddenContext) && !lockScreen` → sidebar (desktop + mobile drawer) render `HiddenSidebar` khi đang trong hidden flow, render `Sidebar` thường khi ở main. Lock screen: KHÔNG render `<aside>` (chỉ form). `hiddenContext` (module-level flag trong vaultRuntime) giữ hidden sidebar khi user mở Settings/Notifications/Help từ hidden sidebar. `keepHiddenRoute` (hidden-notes/settings/notifications/help) + `useEffect` → khi về main content route thì `leaveHiddenContext()`. Thêm CSS `.customer-shell.vault-no-sidebar > .main-column { margin-left: 0 }` (khi lock, form trải hết width).
+
+- **HiddenSidebar.tsx (mục 2, 3, 6)**: 
+  - Count badges: `useVaultListCount(trash)` đọc `totalItems` từ `vaultCache` (fetch `/hidden-notes?pageNumber=1&pageSize=1&trash=<b>`, cache 60s) → render `<span className="nav-count">{n}</span>` ở "All notes" + "Trash" (giống sidebar chính).
+  - Label active: truyền `manualActive={label => params.get("label") === label.id}` cho `SidebarLabels` (bỏ NavLink auto-active vì hidden labels cùng pathname `/hidden-notes` làm mọi label highlight); chỉ label hiện tại mới `.active`.
+  - Settings/Notif/Help: `onClick` gọi `enterHiddenContext()` + `onNavigate()` (drawer close) — NavLink vẫn navigate đến `/settings`, `/notifications`, `/help` nhưng shell giữ hidden sidebar.
+  - Exit button: đổi từ `.hidden-sidebar-exit` (nối đặc biệt) sang `className="hidden-sidebar-exit settings-link"` (style nav-item chuẩn, icon ArrowLeft + text, padding/gap như Settings/Notifications/Help); đặt TRÊN `.sidebar-footer` ("A little space. All yours." + "NoteTatCa" giữ nguyên).
+
+- **SidebarLabels.tsx (mục 2)**: thêm prop `manualActive?: (label) => boolean` — khi có, dùng `Link` + `className` manual thay `NavLink` (tránh NavLink highlight mọi label cùng pathname). Default (main sidebar) không truyền → giữ `NavLink` như cũ.
+
+- **NoteCard.tsx (mục 4)**: "Add reminder" item trong ActionMenu giờ bị `...(hidden || guestMode ? [] : [ ... ])` — hidden card + guest không hiện "Add reminder".
+
+- **HiddenNotes.css (mục 5, 7)**: 
+  - `.vault-page .note-card { min-height: 130px }` + `.note-open { padding-top: 4px }` + `.note-card-top { padding-top: 12px }` → thu gap title-to-body ở hidden view (main view giữ nguyên).
+  - `.vault-toast`: absolute top-center trong `.vault-lock-form`, fade-in→hold→fade-out (2.6s), pointer-events:none, không chiếm layout. `.vault-lock-form.vault-lock-shifted { padding-top: 38px }` → dịch form xuống khi toast hiện.
+
+- **HiddenNotes.tsx (mục 7, 8)**: 
+  - `lockToast` state + `showLockToast(msg)` (auto-clear sau 2.6s). Khi unlock trả `INVALID_VAULT_SECRET` → `showLockToast(tr("Incorrect lock. Try again."))` + reset `secret/confirm/step` (reset pattern/PIN) + form thêm class `vault-lock-shifted`. Form render `<p className="vault-toast" role="alert">{lockToast}</p>` (chỉ khi có, tự fade qua CSS).
+  - Loading (mục 8): thay `<Spinner />` full-page bằng `<SkeletonCards />` (shared component, giống màn hình chính).
+
+- **vaultRuntime.ts (hỗ trợ mục 2, 3)**: 
+  - `vaultListCountKey(trash)` + `vaultCount(trash)` (fetch pageSize=1, cache trong vaultCache, bump `countVersion`).
+  - `subscribeVaultCounts` / `vaultCountsVersion` (stable snapshot cho `useSyncExternalStore`).
+  - `enterHiddenContext()` / `leaveHiddenContext()` / `isHiddenContext()` / `subscribeHiddenContext` (module-level flag + listeners; AppShell subscribe để giữ hidden sidebar).
+
+- **ShellControls.tsx (mục 4 - avatar dropdown)**: không thay đổi (đang không có "Reminder" item trong dropdown; "Change lock" + "Hidden notes" items đã đúng).
+
+- **i18n (hiddenMessages.ts)**: thêm "Incorrect lock. Try again." (vi/zh/ja).
+
+- **Validation**: `tsc --noEmit` EXIT 0; eslint (6 file) EXIT 0; `vite build` PASS; `vitest run` = 22 files / 171 pass + 1 skipped. Backend: KHÔNG đổi. E2E: chưa chạy (fixture .NET không có trong sandbox; CI fail sẵn từ 23/11). Lưu ý: "Exit hidden mode" E2E drawer test vẫn pass (button text giữ nguyên).
+
+- **Phạm vi**: `ntc_react/src/{app/AppShell.tsx, features/hidden/{HiddenSidebar.tsx, HiddenNotes.tsx, HiddenNotes.css, vaultRuntime.ts}, features/labels/SidebarLabels.tsx, features/notes/NoteCard.tsx, shared/hiddenMessages.ts}` + entry này.
+
 ## Hidden sidebar hoàn toàn trong-area: All/Reminders/Trash/label chỉ hiện NOTE ẨN, chỉ "Exit" mới về chính (backend + frontend) — 2026-12-02
 
 - **Yêu cầu (chủ sở hữu)**: ẩn trong-area — bấm "All notes" hiện TẤT CẢ note ẩn; bấm "Trash" hiện trash của note ẩn; bấm label (vd Email) chỉ hiện note ẩn có label Email; CHỈ "Exit hidden mode" mới về màn hình chính.

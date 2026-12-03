@@ -5,6 +5,18 @@
   min-height: 0;
   min-width: 0;
 }
+/* Hidden notes render the shared NoteCard inside .vault-page. Keep the card
+   compact like the main grid so a short note's title and body sit together
+   instead of leaving a tall empty gap (the main list never shows this). */
+.vault-page .note-card {
+  min-height: 130px;
+}
+.vault-page .note-card .note-open {
+  padding-top: 4px;
+}
+.vault-page .note-card .note-card-top {
+  padding-top: 12px;
+}
 .vault-lock-form {
   max-width: 360px;
   margin: 24px auto;
@@ -152,4 +164,42 @@
 .hidden-sidebar-exit:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Lock screen: the sidebar is hidden, so the lock form must span the whole
+   column instead of sitting under where the sidebar used to be. */
+.customer-shell.vault-no-sidebar > .main-column {
+  margin-left: 0;
+}
+
+/* Wrong-lock feedback: a floating notice that fades without pushing the
+   lock input out of place, plus the key input shifting down to leave room. */
+.vault-toast {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  margin: 0;
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: color-mix(in srgb, #b4433a 18%, var(--surface));
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid color-mix(in srgb, #b4433a 30%, transparent);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: vault-toast-fade 2600ms ease-in forwards;
+}
+@keyframes vault-toast-fade {
+  0% { opacity: 0; transform: translateX(-50%) translateY(-6px); }
+  8% { opacity: 1; transform: translateX(-50%) translateY(0); }
+  78% { opacity: 1; transform: translateX(-50%) translateY(0); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-4px); }
+}
+/* While the notice shows, shift the key input (and the rest of the form)
+   down so the toast sits in the gap instead of overlapping the pattern. */
+.vault-lock-form.vault-lock-shifted {
+  padding-top: 38px;
 }

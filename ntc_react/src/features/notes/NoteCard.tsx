@@ -231,12 +231,16 @@ export const NoteCard = memo(function NoteCard({
                   action: () => onOrganize(note.id, "labels"),
                   disabled: busy,
                 },
-                {
-                  label: tr("Add reminder"),
-                  icon: Bell,
-                  action: () => onOrganize(note.id, "reminder"),
-                  disabled: busy || guestMode || hidden,
-                },
+                ...(hidden || guestMode
+                  ? []
+                  : [
+                      {
+                        label: tr("Add reminder"),
+                        icon: Bell,
+                        action: () => onOrganize(note.id, "reminder"),
+                        disabled: busy,
+                      },
+                    ]),
                 {
                   label: tr("Move to trash"),
                   icon: Trash2,

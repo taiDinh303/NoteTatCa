@@ -1,5 +1,11 @@
 import { useBackgroundPages } from "./useBackgroundPages";
-import { isVaultUnlocked, subscribeVault } from "../features/hidden/vaultRuntime";
+import {
+  isVaultUnlocked,
+  subscribeVault,
+  subscribeHiddenContext,
+  isHiddenContext,
+  leaveHiddenContext,
+} from "../features/hidden/vaultRuntime";
 import { MobileBack } from "./MobileBack";
 import { SidebarLabels } from "../features/labels/SidebarLabels";
 import { HiddenSidebar } from "../features/hidden/HiddenSidebar";
@@ -200,11 +206,28 @@ export default function AppShell() {
     "/help": "Help & feedback",
   };
   const vaultUnlocked = useSyncExternalStore(subscribeVault, isVaultUnlocked);
+  const hiddenContext = useSyncExternalStore(subscribeHiddenContext, isHiddenContext);
   const hiddenArea = location.pathname.startsWith("/hidden-notes");
   const hiddenList = location.pathname === "/hidden-notes" && vaultUnlocked;
+  const lockScreen = hiddenArea && !vaultUnlocked;
+  // While the user is working the hidden flow (hidden notes, or a settings /
+  // notifications / help page opened from the hidden sidebar) keep the hidden
+  // sidebar. The lock screen shows no sidebar at all.
+  const showHiddenSidebar = (hiddenArea || hiddenContext) && !lockScreen;
   const vaultPage = (location.pathname === "/hidden-notes" && !vaultUnlocked) || location.pathname === "/hidden-notes/recover";
   const settingsTitle = vaultPage ? "Hidden notes" : settingsTitles[location.pathname];
   const [params, setParams] = useSearchParams();
+  // Leaving the "stay in hidden area" context: settings / notifications / help
+  // keep the hidden sidebar only while entered from the hidden sidebar. Moving
+  // to any main content route drops back to the normal workspace sidebar.
+  const keepHiddenRoute =
+    location.pathname.startsWith("/hidden-notes") ||
+    location.pathname.startsWith("/settings") ||
+    location.pathname === "/notifications" ||
+    location.pathname === "/help";
+  useEffect(() => {
+    if (!keepHiddenRoute) leaveHiddenContext();
+  }, [keepHiddenRoute]);
   const [mobile, setMobile] = useState(false);
   const [sidebarHidden, setSidebarHidden] = useState(() => {
     try {
@@ -278,7 +301,7 @@ export default function AppShell() {
     <div
       ref={shell}
       data-workspace-list={/^\/(notes|hidden-notes|reminders|trash|notifications|labels)(\/|$)/.test(location.pathname) ? "" : undefined}
-      className={`app-shell customer-shell ${sidebarHidden ? "sidebar-hidden" : ""} ${settingsTitle ? "settings-area" : ""}`}
+      className={`app-shell customer-shell ${sidebarHidden ? "sidebar-hidden" : ""} ${settingsTitle ? "settings-area" : ""} ${hiddenArea && !vaultUnlocked ? "vault-no-sidebar" : ""}`}
     >
       <a href="#workspace-main" className="skip-link">
         {tr("Skip to content")}
@@ -402,18 +425,20 @@ export default function AppShell() {
           </div>
         </div>
       </header>
+      {!(hiddenArea && !vaultUnlocked) ? (
       <aside
         className="sidebar"
         id="workspace-navigation"
         inert={sidebarHidden}
         aria-hidden={sidebarHidden}
       >
-        {hiddenArea ? (
+        {showHiddenSidebar ? (
           <HiddenSidebar onLabels={openLabels} onNavigate={keepNavigation} />
         ) : (
           <Sidebar onLabels={openLabels} onNavigate={keepNavigation} />
         )}
       </aside>
+      ) : null}
       <div className="main-column">
         <main className="workspace-main" id="workspace-main">
           <GuestBanner />
@@ -428,7 +453,7 @@ export default function AppShell() {
         dismissOnOutside
         className="navigation-drawer workspace-drawer"
       >
-        {hiddenArea ? (
+        {showHiddenSidebar ? (
           <HiddenSidebar
             mobile
             onLabels={() => setManageLabels(true)}

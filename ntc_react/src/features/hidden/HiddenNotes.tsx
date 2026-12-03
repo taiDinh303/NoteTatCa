@@ -15,6 +15,7 @@ import { NotesZoomViewport } from "../notes/NotesZoomViewport";
 import type { NoteOpenAction } from "../editor/NoteEditor";
 import { hiddenDraftProtection } from "../../application/hiddenDraftProtection";
 import { api, auth, offlineStore } from "../../app/runtime";
+import { ApiError } from "../../infrastructure/http";
 import { useAuth } from "../../shared/hooks";
 import { t as tr, useLanguage } from "../../shared/i18n";
 import {
@@ -26,6 +27,7 @@ import {
   EmptyState,
   ConfirmDialog,
   Modal,
+  SkeletonCards,
 } from "../../shared/ui";
 import { errorMessage } from "../../shared/utils";
 import type { Note, Page } from "../../domain/models";
@@ -105,10 +107,24 @@ function VaultPage() {
   const [selected, setSelected] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [lockToast, setLockToast] = useState<string>();
+  const lockToastTimer = useRef(0);
   const [notice, setNotice] = useState<string | undefined>(() =>
     location.state?.vaultReset
       ? tr("Your lock was reset. Hidden notes were kept.")
       : undefined,
+  );
+  const showLockToast = useCallback((message: string) => {
+    setLockToast(message);
+    window.clearTimeout(lockToastTimer.current);
+    lockToastTimer.current = window.setTimeout(
+      () => setLockToast(undefined),
+      2600,
+    );
+  }, []);
+  useEffect(
+    () => () => window.clearTimeout(lockToastTimer.current),
+    [],
   );
   const configuredKind = useRef<"pin" | "pattern">((cachedVaultStatus()?.kind) ?? "pin");
   const epoch = useRef(0);
@@ -232,8 +248,12 @@ function VaultPage() {
         setStep("confirm");
         return;
       }
-      if (configure && submittedSecret !== confirm)
-        throw new Error(tr("The locks do not match. Try again."));
+      if (configure && submittedSecret !== confirm) {
+        showLockToast(tr("The locks do not match. Try again."));
+        setSecret("");
+        setStep("enter");
+        return;
+      }
       if (configure) {
         const client = mode === "change" ? vaultApi : api;
         await client.request("/hidden-notes/configure", {
@@ -251,11 +271,25 @@ function VaultPage() {
           return;
         }
       }
-      const result = await api.request<{ token: string }>(
-        "/hidden-notes/unlock",
-        { method: "POST", body: { kind, secret: submittedSecret } },
-      );
-      setVaultToken(result.token);
+      let unlock: { token: string };
+      try {
+        unlock = await api.request<{ token: string }>(
+          "/hidden-notes/unlock",
+          { method: "POST", body: { kind, secret: submittedSecret } },
+        );
+      } catch (unlockError) {
+        // A wrong PIN / pattern clears the key input, shows a fading notice
+        // and lets the user retry, without a full-page error banner.
+        if (unlockError instanceof ApiError && unlockError.code === "INVALID_VAULT_SECRET") {
+          showLockToast(tr("Incorrect lock. Try again."));
+          setSecret("");
+          setConfirm("");
+          setStep("enter");
+          return;
+        }
+        throw unlockError;
+      }
+      setVaultToken(unlock.token);
       active.current = true;
 
       setSecret("");
@@ -323,12 +357,17 @@ function VaultPage() {
         <Spinner />
       ) : !unlocked || mode === "change" ? (
         <form
-          className="vault-lock-form"
+          className={`vault-lock-form${lockToast ? " vault-lock-shifted" : ""}`}
           onSubmit={(e) => {
             e.preventDefault();
             void submit();
           }}
         >
+          {lockToast ? (
+            <p className="vault-toast" role="alert" key={lockToast}>
+              {lockToast}
+            </p>
+          ) : null}
           {!status.emailVerified ? (
             <Link className="button secondary" to="/settings/security">
               {tr("Verify email")}
@@ -496,7 +535,7 @@ function VaultPage() {
               </Button>
             </div>
           ) : null}
-          {listLoading ? <Spinner /> : !items.length ? (
+          {listLoading ? <SkeletonCards /> : !items.length ? (
             <EmptyState
               icon={FileText}
               title={tr(trash ? "A clean slate" : "Your next idea starts here")}

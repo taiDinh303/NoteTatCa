@@ -89,6 +89,11 @@ export const hiddenMessages: Record<string, readonly [string, string, string]> =
       "两次锁不一致，请重试。",
       "ロックが一致しません。もう一度お試しください。",
     ],
+    "Incorrect lock. Try again.": [
+      "Mã khóa không đúng. Hãy thử lại.",
+      "锁不正确，请重试。",
+      "ロックが違います。もう一度お試しください。",
+    ],
     "Hidden notes need an online connection.": [
       "Cần kết nối mạng để mở ghi chú ẩn.",
       "隐藏笔记需要联网。",

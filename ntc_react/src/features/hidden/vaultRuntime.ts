@@ -360,3 +360,58 @@ export function loadVaultStatus() {
   });
 }
 export const vaultListKey = (trash = false, q = "", page = 1, label = "") => ["vault-list", trash, q, label, page];
+
+// Sidebar count badges read the hidden-notes totalItems for All notes / Trash.
+// A tiny pageSize=1 fetch is cached for 60s so the badges are cheap and stable.
+export const vaultListCountKey = (trash = false) => ["vault-count", trash];
+export const vaultListCountSnapshot = (trash = false) =>
+  vaultCache.getQueryData<Page<Note>>(vaultListCountKey(trash))?.totalItems;
+const countListeners = new Set<() => void>();
+let countVersion = 0;
+export function subscribeVaultCounts(listener: () => void) {
+  countListeners.add(listener);
+  return () => {
+    countListeners.delete(listener);
+  };
+}
+export const vaultCountsVersion = () => countVersion;
+export async function vaultCount(trash: boolean): Promise<number | undefined> {
+  const key = vaultListCountKey(trash);
+  const existing = vaultCache.getQueryData<Page<Note>>(key);
+  if (existing?.totalItems !== undefined) return existing.totalItems;
+  try {
+    const page = await vaultApi.request<Page<Note>>(
+      `/hidden-notes?pageNumber=1&pageSize=1&trash=${trash}`,
+    );
+    vaultCache.setQueryData(key, page);
+    countVersion++;
+    countListeners.forEach((listener) => listener());
+    return page.totalItems;
+  } catch {
+    return undefined;
+  }
+}
+
+// "Stay in the hidden area" context: Settings/Notifications/Help opened from
+// the hidden sidebar keep the hidden sidebar instead of dropping back to the
+// main workspace. It is entered on /hidden-notes* and left on the Exit button
+// or when navigating to a main content route.
+let hiddenContext = false;
+const hiddenContextListeners = new Set<() => void>();
+export function enterHiddenContext() {
+  if (hiddenContext) return;
+  hiddenContext = true;
+  hiddenContextListeners.forEach((listener) => listener());
+}
+export function leaveHiddenContext() {
+  if (!hiddenContext) return;
+  hiddenContext = false;
+  hiddenContextListeners.forEach((listener) => listener());
+}
+export const isHiddenContext = () => hiddenContext;
+export function subscribeHiddenContext(listener: () => void) {
+  hiddenContextListeners.add(listener);
+  return () => {
+    hiddenContextListeners.delete(listener);
+  };
+}
