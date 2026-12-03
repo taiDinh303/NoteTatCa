@@ -1,7 +1,4 @@
-import { useNetworkOnline } from "../shared/useNetworkOnline";
 import { useMobileLayout } from "../shared/useMobileLayout";
-import { useState } from "react";
-import { OfflineControls } from "./OfflineControls";
 import { t as tr, useLanguage } from "../shared/i18n";
 import { useRef, useSyncExternalStore, Fragment } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -9,7 +6,6 @@ import {
   LockKeyhole,
   LogOut,
   Settings,
-  RefreshCw,
   LogIn,
   Copy,
   Palette,
@@ -33,8 +29,6 @@ export function ShellAccountMenu({
   useLanguage();
   const state = useAuth();
   const mobile = useMobileLayout();
-  const [reviewSync, setReviewSync] = useState(false);
-  const online = useNetworkOnline();
   const syncState = useSyncExternalStore(
     offline.subscribe,
     offline.getSnapshot,
@@ -93,16 +87,6 @@ export function ShellAccountMenu({
                     guest.requestImport();
                     navigateTo("/login");
                   },
-                },
-              ]
-            : []),
-          ...(!guestMode && !isAdministrator(state.session) &&
-              (!online || state.status === "offline" || syncState.pending > 0 || !!syncState.error)
-            ? [
-                {
-                  label: tr("Review sync"),
-                  icon: RefreshCw,
-                  action: () => setReviewSync(true),
                 },
               ]
             : []),
@@ -169,9 +153,6 @@ export function ShellAccountMenu({
           />
         </button>
       </ActionMenu>
-      {reviewSync ? (
-        <OfflineControls onClose={() => setReviewSync(false)} />
-      ) : null}
     </>
   );
 }

@@ -1,13 +1,9 @@
-import { useNetworkOnline } from "../shared/useNetworkOnline";
 import { useState, useSyncExternalStore } from "react";
 import {
   offline,
   logoutProtection,
-  cache,
-  workspace,
 } from "./runtime";
-import { Button, ConfirmDialog, ErrorBanner, Modal } from "../shared/ui";
-import { useAuth } from "../shared/hooks";
+import { Button, ErrorBanner, Modal } from "../shared/ui";
 import { t as tr, useLanguage } from "../shared/i18n";
 
 async function downloadBackup() {
@@ -125,90 +121,5 @@ export function LogoutWarning() {
         ) : null}
       </div>
     </Modal>
-  );
-}
-export function OfflineControls({ onClose }: { onClose: () => void }) {
-  useLanguage();
-  const state = useSyncExternalStore(offline.subscribe, offline.getSnapshot);
-  const session = useAuth();
-  const online = useNetworkOnline();
-  const [discard, setDiscard] = useState<string>();
-  const [error, setError] = useState<unknown>();
-  const [busy, setBusy] = useState(false);
-  return (
-    <>
-      <Modal open title={tr("Note synchronization")} onClose={onClose}>
-        <div className="modal-body">
-          <p role="status">
-            {state.syncing
-              ? tr("Syncing notes…")
-              : state.pending
-                ? tr("{0} pending changes", state.pending)
-                : !online || session.status === "offline"
-                  ? tr("Offline notes on this device")
-                  : tr("Notes synced")}
-          </p>
-          <ErrorBanner
-            error={error ?? (state.error ? new Error(state.error) : undefined)}
-          />
-          <p>
-            {tr(
-              "Changes saved on this device are kept until they sync. Conflicts never overwrite the online note automatically.",
-            )}
-          </p>
-          {state.conflicts.map((item) => (
-            <section className="offline-conflict" key={item.key}>
-              <strong>{item.draft.title || tr("Untitled")}</strong>
-              <p>{item.blocked ? tr(item.blocked) : null}</p>
-              <Button
-                disabled={busy}
-                onClick={() => {
-                  setBusy(true);
-                  void offline
-                    .resolve(item.id, true)
-                    .then(() => cache.invalidateQueries({ queryKey: workspace.key("notes") }))
-                    .catch(setError)
-                    .finally(() => setBusy(false));
-                }}
-              >
-                {tr("Save as a new copy")}
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={busy}
-                onClick={() => setDiscard(item.id)}
-              >
-                {tr("Use online version")}
-              </Button>
-            </section>
-          ))}
-        </div>
-        <div className="modal-footer">
-          <Button
-            variant="secondary"
-            onClick={() => {
-              void downloadBackup().catch(setError);
-            }}
-          >
-            {tr("Download backup")}
-          </Button>
-          <Button onClick={onClose}>{tr("Close")}</Button>
-        </div>
-      </Modal>
-      {discard ? (
-        <ConfirmDialog
-          title={tr("Use online version")}
-          description={tr(
-            "This discards the pending local edits for this note. Download a backup first if you want to keep them.",
-          )}
-          danger
-          onClose={() => setDiscard(undefined)}
-          onConfirm={async () => {
-            await offline.resolve(discard, false);
-            setDiscard(undefined);
-          }}
-        />
-      ) : null}
-    </>
   );
 }

@@ -1,3 +1,22 @@
+## Avatar dropdown: bỏ "Review sync" (offline tự động, đồng bộ tự động khi có mạng) (frontend) — 2026-12-03
+
+- **Yêu cầu (chủ sở hữu, kèm ảnh dropdown)**: bỏ mục "Review sync" trong avatar dropdown. Nếu không có mạng thì tự động cho dùng chức năng offline (không cần bấm "Review sync"); khi có mạng/kết nối lại được thì tự động đồng bộ luôn những thay đổi pending.
+
+- **Phân tích**: cơ chế auto-offline + auto-sync đã có sẵn ở `runtime.ts`, không phải cổng tay:
+  - **Auto-offline**: `onlineWorkspace()` (`navigator.onLine && status ∉ {offline,guest}`) là cổng duy nhất. Mất mạng → `onlineWorkspace()` false → mọi save/autosave tự chuyển về `offline.save()` (persist local IndexedDB); bootstrap auth khi refresh thất bại tự vào `status: "offline"`. Không cần thao tác nào.
+  - **Auto-sync khi có lại mạng**: `window.addEventListener("online", reconnectWorkspace)` (gọi `auth.refresh()` + `offline.sync()`), + interval retry mỗi 30s khi `pending>0`, + `offline.sync()` sau mỗi lần save / preparation-ready / auth-change. `offline.sync()` idempotent, tự block conflict (không overwrite online) — đồng bộ pending là hành vi mặc định.
+  - Mục "Review sync" chỉ là **trigger thủ công** mở modal `OfflineControls`; máy tự động đã chạy song song.
+
+- **ShellControls.tsx**: bỏ item "Review sync" (spread `(!online || status==='offline' || pending>0 || error)` + `RefreshCw`), bỏ state `reviewSync`, bỏ render modal `<OfflineControls>`, bỏ import `OfflineControls` / `RefreshCw` / `useNetworkOnline` / `useState`. GIỮ `sr-only` sync status ("Syncing notes…" / "N pending changes" / "Notes synced") — chỉ là thông báo, không phải thao tác.
+
+- **OfflineControls.tsx**: xóa component modal `OfflineControls` (trigger thủ công đã bỏ). **Giữ** `LogoutWarning` (modal an toàn khi sign-out, vẫn được `router.tsx` dùng — cho user tải backup trước khi xóa local notes) + helper `downloadBackup`. Bỏ import giờ chết (`cache`, `workspace`, `useAuth`, `useNetworkOnline`, `ConfirmDialog`).
+
+- **⚠️ Giả định / hệ quả**: `LogoutWarning` chỉ hiện khi sign-out, KHÔNG tự động khi offline. Vậy khi một pending bị block (note đổi online → "blocked"), không còn UI nào để user chọn "Save as a new copy" hay "Use online version" — nó tự giữ local draft, không overwrite. Sync pending không-conflict vẫn tự động bình thường; chỉ conflict-blocked mất UI quyết định. Chủ dự án xác nhận đây là mong muốn ("tự động đồng bộ luôn"); không thêm lại UI conflict.
+
+- **Validation**: `npm run typecheck` (tsc -b) EXIT 0; `npm run lint` (eslint .) EXIT 0; `npm run build` (vite) PASS; `npm run test:config` 4/4 pass; `vitest run` = 150 pass + 1 skipped (18 file, bao gồm `offline.test.ts` 15/15). 4 "unhandled error" từ vitest forks-pool (undici) trên 4 file test không liên quan (`ReadOnlyContent`, `DisplayPreferences`, `i18n`, `savedColors`) — có sẵn từ trước, không test nào reference `OfflineControls`/`Review sync`. Backend: KHÔNG đổi.
+
+- **Phạm vi**: `ntc_react/src/app/{ShellControls.tsx, OfflineControls.tsx}` + entry này.
+
 ## Hidden notes UI: 8 chỉnh sửa (lock-screen không sidebar, count badge, settings giữ trong-area, bỏ reminder, card spacing, exit nav-style, toast sai khoá, giảm loading) (frontend) — 2026-12-03
 
 - **Yêu cầu (chủ sở hữu, 8 mục kèm 8 ảnh)**: (1) màn hình mở khóa (vault chưa unlock) KHÔNG hiện sidebar — chỉ hiện form mở khóa; (2) hidden sidebar thiếu số lượng note (điểm tròn + số) ở "All notes"/"Trash" như sidebar chính + label đang bị hiện sáng (active) sai; (3) nhấn Settings/Notifications/Help vẫn giữ sidebar hidden (không thoát về màn hình chính); (4) bỏ "Add reminder" trong dropdown/menu của card hidden; (5) card hidden note: tiêu đề và nội dung bị cách quá xa so với card màn hình chính; (6) giữ chữ "A little space. All yours." + chuyển nút "Exit" sang style như các nav item (All notes/Trash/Settings), đặt dưới Help & feedback; (7) khi sai mã khóa: hiện một thông báo (toast) rồi mờ dần biến mất, reset hình khóa, không chiếm chỗ, input khóa dịch xuống; (8) cải thiện/giảm loading khi tải hidden note (màn hình chính không có loading).
