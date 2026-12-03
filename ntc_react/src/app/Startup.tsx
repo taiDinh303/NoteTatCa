@@ -13,6 +13,7 @@ import {
   Circle,
   CircleAlert,
   CloudOff,
+  LoaderCircle,
   RefreshCw,
   WifiOff,
 } from "lucide-react";
@@ -119,7 +120,7 @@ function LoadingMark() {
       <span />
       <span />
       <b>
-        <ConnectionSpinner size={26} />
+        <LoaderCircle size={44} className="spin" />
       </b>
     </div>
   );
@@ -273,11 +274,25 @@ export function WorkspaceReady({ children }: { children: ReactNode }) {
               </strong>
             ) : null}
           </div>
-          <progress
+          <div
+            className="startup-progress-track"
+            role="progressbar"
             aria-label={tr("Workspace loading")}
-            max={snapshot.total || 1}
-            value={snapshot.completed}
-          />
+            aria-valuemin={0}
+            aria-valuemax={snapshot.total || 1}
+            aria-valuenow={snapshot.completed}
+          >
+            <span
+              className="startup-progress-fill"
+              style={{
+                width: `${
+                  snapshot.total
+                    ? Math.round((snapshot.completed / snapshot.total) * 100)
+                    : 0
+                }%`,
+              }}
+            />
+          </div>
         </>
       )}
       {snapshot.tasks.length ? (

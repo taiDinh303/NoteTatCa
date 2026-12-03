@@ -195,7 +195,7 @@ export function Spinner({ label = tr("Loading…") }: { label?: string }) {
   useLanguage();
   return (
     <div className="loading-state" role="status">
-      <LoaderCircle size={24} className="spin" />
+      <LoaderCircle size={34} className="spin" />
       <span>{label}</span>
     </div>
   );

@@ -4309,6 +4309,19 @@ td {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+  /* Spinners are essential "working" indicators: keep them rotating (a slow,
+     calm turn) instead of freezing on their first frame, which reads as a
+     stuck/laggy loader. */
+  .spin,
+  .connection-spinner,
+  .loading-state svg {
+    animation-duration: 1.6s !important;
+    animation-iteration-count: infinite !important;
+  }
+  /* Let the startup progress bar still reach its value instead of staying at 0. */
+  .startup-progress-fill {
+    animation: none !important;
+  }
 }
 
 /* Custom note backgrounds use a foreground selected from their luminance. */
@@ -4363,6 +4376,26 @@ td {
   width: 100%;
   height: 6px;
   accent-color: var(--accent);
+}
+/* Custom animated fill: on each entry the bar sweeps from empty to the
+   current percentage over ~1.1s, so fast loads still read as motion. */
+.startup-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--hover);
+  overflow: hidden;
+}
+.startup-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  animation: startup-fill-in 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes startup-fill-in {
+  from {
+    width: 0;
+  }
 }
 .startup-progress-summary {
   display: flex;
@@ -4472,7 +4505,7 @@ td {
   align-items: center;
   justify-content: center;
   transform-origin: center;
-  animation: connection-turn 0.9s linear infinite;
+  animation: connection-turn 0.7s linear infinite;
 }
 .connection-spinner > svg {
   display: block;

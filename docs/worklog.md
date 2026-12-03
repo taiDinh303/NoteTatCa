@@ -1,3 +1,22 @@
+## Loading UX: animation chuyển động (progress 0→100 mượt, spinner to + xoay thật, không đứng yên) (frontend) — 2026-12-03
+
+- **Yêu cầu (chủ sở hữu, kèm 2 ảnh)**: (1) mỗi lần vào app, thanh progress chạy từ 0%→100% từng khung hình mượt (~1s), kể cả khi đã load xong (hiện tại thanh `<progress>` native nhảy thẳng tới % nên thấy đứng yên); (2) spinner loading cho to lên và xoay vòng thật sự (hiện tại bị thấy đứng yên tưởng bị lag — do icon `RefreshCw` nhỏ + animation có thể bị đóng băng bởi `prefers-reduced-motion`).
+
+- **Startup.tsx (ảnh 2 – "Preparing your workspace")**: 
+  - `LoadingMark`: đổi icon từ `ConnectionSpinner` (RefreshCw, size 26) sang `<LoaderCircle size={44} className="spin" />` — vòng cung xoay thật, to hơn.
+  - Thay `<progress>` native bằng `.startup-progress-track > .startup-progress-fill` (div + span) với `role="progressbar"` + aria-valuemin/max/now giữ a11y. Fill chạy keyframe `startup-fill-in` (width 0→giá trị hiện tại, 1.1s cubic-bezier(0.22,1,0.36,1)) nên kể cả load nhanh vẫn thấy thanh "đi" từ 0.
+
+- **ui.tsx (ảnh 1 – "Loading…" chung)**: `Spinner` `LoaderCircle` size 24 → 34 (to hơn).
+
+- **styles.css**: 
+  - Thêm `.startup-progress-track` / `.startup-progress-fill` + `@keyframes startup-fill-in` (width 0 → current, ~1.1s).
+  - `.connection-spinner` animation `0.9s` → `0.7s` (xoay nhanh hơn).
+  - `@media (prefers-reduced-motion: reduce)`: carve-out cho `.spin, .connection-spinner, .loading-state svg` giữ `animation: 1.6s infinite` (spinners là "đang làm việc" — không được đóng băng), còn `.startup-progress-fill` đặt `animation: none` để thanh vẫn về đúng giá trị (0%→100% tĩnh). Đây là nguyên nhân "thấy đứng yên": máy bật reduce-motion thì rule `* { animation-duration:0.01ms }` đóng băng spinner trên khung đầu.
+
+- **Validation**: `npm run typecheck` (tsc -b) EXIT 0; `npm run lint` (eslint .) EXIT 0; `npm run build` (vite) PASS. Backend: KHÔNG đổi.
+
+- **Phạm vi**: `ntc_react/src/{app/Startup.tsx, shared/ui.tsx, styles.css}` + entry này.
+
 ## Avatar dropdown: bỏ "Review sync" (offline tự động, đồng bộ tự động khi có mạng) (frontend) — 2026-12-03
 
 - **Yêu cầu (chủ sở hữu, kèm ảnh dropdown)**: bỏ mục "Review sync" trong avatar dropdown. Nếu không có mạng thì tự động cho dùng chức năng offline (không cần bấm "Review sync"); khi có mạng/kết nối lại được thì tự động đồng bộ luôn những thay đổi pending.
