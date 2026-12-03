@@ -1,3 +1,21 @@
+## Loading UX: F5 hiện card "Preparing your workspace" (amber bar sweep), không vòng xoay trần (frontend) — 2026-12-03
+
+- **Yêu cầu (chủ sở hữu, 2 hình)**: (1) khi nhấn workspace → thanh đầy 100% (ĐÚNG, giữ); (2) F5 reload hiện "Preparing your workspace" 29% → rồi **nhảy ra vòng xoay trần (hình 2, không card)** → MONG ĐỢI là không có cái này (vòng trần chỉ cho trang con/mục).
+
+- **Nguyên nhân**: trước khi `WorkspaceReady` render card "Preparing your workspace", 2 chỗ trên F5 dùng `PageLoader` (vòng trần): Root `Suspense` fallback + `Authenticated` khi `state.status === "loading"`. F5 → auth loading + Suspense lazy module chưa ready → hiện vòng trần trước khi tới card.
+
+- **Sửa (Startup.tsx)**: thêm `export function PreparingScreen()` — card `StartupScreen` "Preparing your workspace" + `.startup-progress-track` với `.startup-progress-fill.indeterminate` (amber 35% sweep vô tận qua keyframe `connection-sweep` có sẵn). Giữ card + thanh, không checklist (vì chưa biết có bao nhiêu collection khi chỉ là entry).
+
+- **router.tsx**: Root Suspense fallback + Authenticated loading → `PreparingScreen` (thay `PageLoader`). Bỏ import `PageLoader` trong router (giờ chỉ `RouteContent` dùng cho sub-pages). Giữ `PreparingScreen` + `StartupScreen` + `WorkspaceReady`.
+
+- **styles.css**: khôi phục `.startup-progress-fill.indeterminate` (35% amber, `connection-sweep 1.4s ease-in-out infinite`) + comment `.page-loader` rõ "sub-pages".
+
+- **Kết quả**: F5 → card "Preparing your workspace" + thanh amber sweep (không checklist, không % vì chưa biết total) → khi chuẩn bị đủ + 1.6s min hold → danh sách note. Vòng trần chỉ hiện ở trang con (settings/labels/...). Không còn nhảy giữa vòng trần ↔ card.
+
+- **Validation**: `npm run typecheck` EXIT 0; `npm run lint` EXIT 0; `npm run build` PASS. Backend: KHÔNG đổi.
+
+- **Phạm vi**: `ntc_react/src/{app/{Startup.tsx, router.tsx}, styles.css}` + entry này.
+
 ## Loading UX: bỏ animation "Opening your space…" + chỉ còn vòng tròn xoay ở giữa cho trang con (frontend) — 2026-12-03
 
 - **Yêu cầu (chủ sở hữu, 3 hình)**: (1) giữ card "Preparing your workspace" (hình 1) như cũ; (2) bỏ animation "Opening your space…" (hình 2, card + thanh amber) hiện thêm sau khi login xong; (3) trang nhỏ/trang con/mục chỉ cần **một hình tròn xoay ở giữa**, không thanh tiến độ, không chữ; chưa load xong thì cứ xoay vòng.

@@ -4404,14 +4404,21 @@ td {
     width: 0;
   }
 }
-/* Shared, centered loader look: a single amber spinner, used for in-app route
-   loads and first app load. Sub-pages/items deliberately show ONLY a spinning
-   circle (no progress bar, no checklist) until the content is ready. */
+/* Shared, centered loader look: a single amber spinner, used for in-app
+   sub-page loads. Sub-pages/items deliberately show ONLY a spinning circle
+   (no progress bar, no checklist) until the content is ready. */
 .page-loader {
   min-height: 60vh;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+/* Indeterminate amber bar for the main workspace entry card: a 35%-wide amber
+   block that sweeps continuously (we don't know ahead of time how long the
+   first data will take). */
+.startup-progress-fill.indeterminate {
+  width: 35%;
+  animation: connection-sweep 1.4s ease-in-out infinite;
 }
 .startup-progress-summary {
   display: flex;

@@ -141,6 +141,25 @@ export function PageLoader() {
     </div>
   );
 }
+
+// Main workspace entry (F5 / first load): the amber card with a sweeping
+// progress bar — the same look as "Preparing your workspace". Kept separate
+// from the bare PageLoader so the main entry never flashes a bare circle;
+// sub-pages still use the spinner-only PageLoader.
+export function PreparingScreen() {
+  useLanguage();
+  return (
+    <StartupScreen title={tr("Preparing your workspace")}>
+      <div
+        className="startup-progress-track"
+        role="progressbar"
+        aria-label={tr("Workspace loading")}
+      >
+        <span className="startup-progress-fill indeterminate" />
+      </div>
+    </StartupScreen>
+  );
+}
 const connectionCopy = (offline: boolean) =>
   offline
     ? tr(

@@ -18,7 +18,7 @@ import "./Logout.css";
 import { Landing, NotFound, Privacy } from "../features/public/PublicPages";
 import {
   ConnectionFeedback,
-  PageLoader,
+  PreparingScreen,
   StartupScreen,
   WorkspaceReady,
 } from "./Startup";
@@ -47,7 +47,7 @@ function Root() {
   return (
     <ConnectionFeedback>
       <Suspense
-        fallback={<PageLoader />}
+        fallback={<PreparingScreen />}
       >
         <Outlet />
       </Suspense>
@@ -61,7 +61,7 @@ function Authenticated() {
   const state = useAuth();
   const location = useLocation();
   if (state.status === "loading")
-    return <PageLoader />;
+    return <PreparingScreen />;
   if (state.status === "unavailable")
     return (
       <StartupScreen busy={false} title={tr("Unable to restore your session yet")}>
