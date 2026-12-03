@@ -18,7 +18,7 @@ import "./Logout.css";
 import { Landing, NotFound, Privacy } from "../features/public/PublicPages";
 import {
   ConnectionFeedback,
-  ConnectionProgress,
+  PageLoader,
   StartupScreen,
   WorkspaceReady,
 } from "./Startup";
@@ -47,11 +47,7 @@ function Root() {
   return (
     <ConnectionFeedback>
       <Suspense
-        fallback={
-          <StartupScreen title={tr("Opening your space…")}>
-            <ConnectionProgress label={tr("Application loading")} />
-          </StartupScreen>
-        }
+        fallback={<PageLoader />}
       >
         <Outlet />
       </Suspense>
@@ -64,23 +60,14 @@ function Authenticated() {
   useLanguage();
   const state = useAuth();
   const location = useLocation();
-  if (state.status === "loading" || state.status === "unavailable")
+  if (state.status === "loading")
+    return <PageLoader />;
+  if (state.status === "unavailable")
     return (
-      <StartupScreen
-        busy={state.status === "loading"}
-        title={
-          state.status === "loading"
-            ? tr("Restoring your session…")
-            : tr("Unable to restore your session yet")
-        }
-      >
-        {state.status === "loading" ? (
-          <ConnectionProgress label={tr("Session connection progress")} />
-        ) : state.status === "unavailable" ? (
-          <Button onClick={() => void auth.bootstrap(true)}>
-            {tr("Retry connection")}
-          </Button>
-        ) : null}
+      <StartupScreen busy={false} title={tr("Unable to restore your session yet")}>
+        <Button onClick={() => void auth.bootstrap(true)}>
+          {tr("Retry connection")}
+        </Button>
       </StartupScreen>
     );
   if (!state.session || state.status === "anonymous")

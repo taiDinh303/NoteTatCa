@@ -1,3 +1,23 @@
+## Loading UX: bỏ animation "Opening your space…" + chỉ còn vòng tròn xoay ở giữa cho trang con (frontend) — 2026-12-03
+
+- **Yêu cầu (chủ sở hữu, 3 hình)**: (1) giữ card "Preparing your workspace" (hình 1) như cũ; (2) bỏ animation "Opening your space…" (hình 2, card + thanh amber) hiện thêm sau khi login xong; (3) trang nhỏ/trang con/mục chỉ cần **một hình tròn xoay ở giữa**, không thanh tiến độ, không chữ; chưa load xong thì cứ xoay vòng.
+
+- **PageLoader (Startup.tsx)**: thay thế từ mark + thanh indeterminate + label bằng **một `<LoaderCircle size={44} className="spin" />` ở giữa**, không thanh, không chữ, không card. CSS `.page-loader` giản lược thành `min-height: 60vh` + flex center.
+
+- **router.tsx**:
+  - `Root` Suspense fallback: bỏ `<StartupScreen "Opening your space…" + ConnectionProgress>` → `<PageLoader />` (một vòng xoay).
+  - `Authenticated` khi `state.status === "loading"`: bỏ card "Restoring your session…" → `<PageLoader />` (một vòng xoay).
+  - `state.status === "unavailable"`: **giữ** card lỗi + nút "Retry connection" (đây là lỗi, không phải loading).
+  - Bỏ import `ConnectionProgress` trong router (chỉ dùng trong `ConnectionNotice` của Startup, không phải router).
+
+- **RouteContent.tsx**: `PageLoader` giờ không nhận `label` (bỏ `tr(...)`), giữ SettingsNav riêng.
+
+- **styles.css**: bỏ `.startup-progress-fill.indeterminate` (dead CSS); `.page-loader` giản lược; giữ `.startup-progress-fill` (determinate, chỉ dùng trong "Preparing your workspace").
+
+- **Validation**: `npm run typecheck` EXIT 0; `npm run lint` EXIT 0; `npm run build` PASS. Backend: KHÔNG đổi.
+
+- **Phạm vi**: `ntc_react/src/{app/{Startup.tsx, router.tsx, RouteContent.tsx}, styles.css}` + entry này.
+
 ## Loading UX: sửa thanh vàng + gom 1 loading duy nhất (không nhảy) (frontend) — 2026-12-03
 
 - **Yêu cầu (chủ sở hữu, kèm 1 ảnh)**: "không còn thấy thanh màu vàng" (thanh 0→100% mất), "nhiều loading khác nhảy" → chỉ cần 1 giao diện loading duy nhất (hình 1) cho mọi nơi; rà soát + tái sử dụng loading hiện có, bỏ loading thừa.

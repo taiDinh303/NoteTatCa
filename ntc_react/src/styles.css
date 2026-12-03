@@ -4404,27 +4404,14 @@ td {
     width: 0;
   }
 }
-/* Indeterminate amber bar for in-app route loads: a 35%-wide amber block that
-   sweeps continuously. Same amber as the entry bar so there is one loader
-   identity everywhere (no jarring switch between different spinners). */
-.startup-progress-fill.indeterminate {
-  width: 35%;
-  animation: connection-sweep 1.4s ease-in-out infinite;
-}
-/* One shared, centered loader look: amber spinning mark + amber bar + label.
-   Reused by in-app route loads so it matches the "Preparing your workspace"
-   card instead of flashing a different bare spinner. */
+/* Shared, centered loader look: a single amber spinner, used for in-app route
+   loads and first app load. Sub-pages/items deliberately show ONLY a spinning
+   circle (no progress bar, no checklist) until the content is ready. */
 .page-loader {
-  min-height: 55vh;
+  min-height: 60vh;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
-}
-.page-loader small {
-  color: var(--muted);
-  font-size: 12px;
 }
 .startup-progress-summary {
   display: flex;
