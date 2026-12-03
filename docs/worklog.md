@@ -1,3 +1,20 @@
+## Loading UX: sửa thanh vàng + gom 1 loading duy nhất (không nhảy) (frontend) — 2026-12-03
+
+- **Yêu cầu (chủ sở hữu, kèm 1 ảnh)**: "không còn thấy thanh màu vàng" (thanh 0→100% mất), "nhiều loading khác nhảy" → chỉ cần 1 giao diện loading duy nhất (hình 1) cho mọi nơi; rà soát + tái sử dụng loading hiện có, bỏ loading thừa.
+
+- **Bug "thanh vàng biến mất" (2 nguyên nhân)**:
+  1. `.startup-progress-fill` là `<span>` (inline) → `width/height/background` không render được → thêm `display: block`.
+  2. Lệnh trước để lại `.startup-progress-fill { animation: none }` trong khối `prefers-reduced-motion` → trên máy bật reduce-motion, sweep bị tắt hẳn. Sửa: progress bar determinate chạy `iteration-count: 1` (1 lần, 1.6s) — vẫn thấy chạy 0→100%; spinner + sweep indeterminate giữ `infinite`.
+
+- **Gom loading về 1 giao diện duy nhất**:
+  - `Startup.tsx` — thêm `export function PageLoader({ label })`: reuse `startup-mark` (amber LoaderCircle) + `startup-progress-track` (amber bar) + `<small>label</small>` — cùng "định danh" loading như card "Preparing your workspace" (hình 1), chỉ khác: bar chạy indeterminate (`startup-progress-fill.indeterminate`, width 35%, animation `connection-sweep 1.4s ease-in-out infinite` — reuse keyframe có sẵn của connection-sweep).
+  - `RouteContent.tsx` — thay `Spinner "Loading…"` (spinner nhỏ đứng giữa, khác look) bằng `PageLoader` → khi chuyển route (vào /settings, /notifications, /help, /admin/…) trong app, thấy đúng 1 loại loading như lúc vào app, không còn nhảy giữa 2 look khác nhau.
+  - `Spinner` trong `ui.tsx` vẫn tồn tại (dùng ở ~40 chỗ khác như admin pages, buttons `busy`, logout) — không đụng.
+
+- **Validation**: `npm run typecheck` EXIT 0; `npm run lint` EXIT 0; `npm run build` PASS. Backend: KHÔNG đổi.
+
+- **Phạm vi**: `ntc_react/src/{app/{Startup.tsx, RouteContent.tsx}, styles.css}` + entry này.
+
 ## Loading UX: giữ animation chạy trọn 0→100% trước khi vào (min 1.6s) (frontend) — 2026-12-03
 
 - **Yêu cầu (chủ sở hữu)**: "thanh chưa tăng hết 100% đã vào rồi" — cho animation chạy hết rồi mới vào; loading dữ liệu thật cùng tốc độ với animation; load nhanh thì animation chạy lẹ cho xong (1.5–2s OK).

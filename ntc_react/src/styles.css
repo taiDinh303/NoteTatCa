@@ -4309,18 +4309,20 @@ td {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
-  /* Spinners are essential "working" indicators: keep them rotating (a slow,
-     calm turn) instead of freezing on their first frame, which reads as a
-     stuck/laggy loader. */
+  /* Spinners and the indeterminate sweep are "working" indicators: keep them
+     moving instead of freezing on their first frame, which reads as stuck. */
   .spin,
   .connection-spinner,
-  .loading-state svg {
+  .loading-state svg,
+  .connection-progress > span {
     animation-duration: 1.6s !important;
     animation-iteration-count: infinite !important;
   }
-  /* Let the startup progress bar still reach its value instead of staying at 0. */
+  /* The determinate progress bar still sweeps 0→100% once (not looping), so
+     users who enable "reduce motion" don't see a bar stuck at its value. */
   .startup-progress-fill {
-    animation: none !important;
+    animation-duration: 1.6s !important;
+    animation-iteration-count: 1 !important;
   }
 }
 
@@ -4378,26 +4380,51 @@ td {
   accent-color: var(--accent);
 }
 /* Custom animated fill: on each entry the bar sweeps from empty to the
-   current percentage over ~1.6s (matches MIN_STARTUP_MS in Startup.tsx) so
-   fast loads still read as motion and the bar reaches 100% right before we
-   enter. If real data is slower, the inline width keeps tracking it. */
+   current percentage over ~1.6s (matches MIN_STARTUP_MS in Startup.tsx),
+   so fast loads still read as motion and the bar reaches 100% right before
+   we enter. `linear` keeps it feeling like a steady "loading" (constant
+   speed) rather than rushing to full and stalling. If real data is slower,
+   the inline width keeps tracking it. */
 .startup-progress-track {
   width: 100%;
-  height: 6px;
-  border-radius: 3px;
+  height: 8px;
+  border-radius: 4px;
   background: var(--hover);
   overflow: hidden;
 }
 .startup-progress-fill {
+  display: block;
   height: 100%;
   border-radius: inherit;
   background: var(--accent);
-  animation: startup-fill-in 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: startup-fill-in 1.6s linear;
 }
 @keyframes startup-fill-in {
   from {
     width: 0;
   }
+}
+/* Indeterminate amber bar for in-app route loads: a 35%-wide amber block that
+   sweeps continuously. Same amber as the entry bar so there is one loader
+   identity everywhere (no jarring switch between different spinners). */
+.startup-progress-fill.indeterminate {
+  width: 35%;
+  animation: connection-sweep 1.4s ease-in-out infinite;
+}
+/* One shared, centered loader look: amber spinning mark + amber bar + label.
+   Reused by in-app route loads so it matches the "Preparing your workspace"
+   card instead of flashing a different bare spinner. */
+.page-loader {
+  min-height: 55vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.page-loader small {
+  color: var(--muted);
+  font-size: 12px;
 }
 .startup-progress-summary {
   display: flex;

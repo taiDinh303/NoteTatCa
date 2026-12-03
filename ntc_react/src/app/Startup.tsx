@@ -129,6 +129,29 @@ function LoadingMark() {
     </div>
   );
 }
+
+// Shared loading identity: the amber spinning mark + the amber sweep bar.
+// Reuse this in in-app route loads so there is ONE loader look everywhere
+// instead of several different spinners flashing in sequence.
+export function PageLoader({ label }: { label: string }) {
+  useLanguage();
+  return (
+    <div className="page-loader" role="status" aria-busy="true">
+      <div className="startup-mark" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+        <b>
+          <LoaderCircle size={36} className="spin" />
+        </b>
+      </div>
+      <div className="startup-progress-track" role="progressbar" aria-label={label}>
+        <span className="startup-progress-fill indeterminate" />
+      </div>
+      <small>{label}</small>
+    </div>
+  );
+}
 const connectionCopy = (offline: boolean) =>
   offline
     ? tr(
