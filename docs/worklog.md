@@ -1,3 +1,15 @@
+## Loading UX: giữ animation chạy trọn 0→100% trước khi vào (min 1.6s) (frontend) — 2026-12-03
+
+- **Yêu cầu (chủ sở hữu)**: "thanh chưa tăng hết 100% đã vào rồi" — cho animation chạy hết rồi mới vào; loading dữ liệu thật cùng tốc độ với animation; load nhanh thì animation chạy lẹ cho xong (1.5–2s OK).
+
+- **Startup.tsx (WorkspaceReady)**: thêm `MIN_STARTUP_MS = 1600` + state `minTimePassed` (mount → setTimeout 1.6s). Gate vào app đổi từ `dataReady && modulesReady` sang `dataReady && modulesReady && minTimePassed` (dataReady = identity match + snapshot ready). Effect: load nhanh → vẫn giữ màn hình 1.6s cho bar chạy trọn; load chậm → chờ dữ liệu thật (bar track real completion, không nhảy trước).
+
+- **styles.css**: `startup-fill-in` duration `1.1s` → `1.6s` (đồng bộ với `MIN_STARTUP_MS`, bar chạm 100% đúng lúc vào app).
+
+- **Validation**: `npm run typecheck` EXIT 0; `npm run lint` EXIT 0; `npm run build` PASS. Backend: KHÔNG đổi.
+
+- **Phạm vi**: `ntc_react/src/{app/Startup.tsx, styles.css}` + entry này.
+
 ## Loading UX: animation chuyển động (progress 0→100 mượt, spinner to + xoay thật, không đứng yên) (frontend) — 2026-12-03
 
 - **Yêu cầu (chủ sở hữu, kèm 2 ảnh)**: (1) mỗi lần vào app, thanh progress chạy từ 0%→100% từng khung hình mượt (~1s), kể cả khi đã load xong (hiện tại thanh `<progress>` native nhảy thẳng tới % nên thấy đứng yên); (2) spinner loading cho to lên và xoay vòng thật sự (hiện tại bị thấy đứng yên tưởng bị lag — do icon `RefreshCw` nhỏ + animation có thể bị đóng băng bởi `prefers-reduced-motion`).

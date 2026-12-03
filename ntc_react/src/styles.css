@@ -4378,7 +4378,9 @@ td {
   accent-color: var(--accent);
 }
 /* Custom animated fill: on each entry the bar sweeps from empty to the
-   current percentage over ~1.1s, so fast loads still read as motion. */
+   current percentage over ~1.6s (matches MIN_STARTUP_MS in Startup.tsx) so
+   fast loads still read as motion and the bar reaches 100% right before we
+   enter. If real data is slower, the inline width keeps tracking it. */
 .startup-progress-track {
   width: 100%;
   height: 6px;
@@ -4390,7 +4392,7 @@ td {
   height: 100%;
   border-radius: inherit;
   background: var(--accent);
-  animation: startup-fill-in 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: startup-fill-in 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes startup-fill-in {
   from {

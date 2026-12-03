@@ -29,6 +29,10 @@ import type {
   PreparationTask,
 } from "../application/preparation";
 
+// Minimum time the entrance screen stays up so the 0→100% sweep visibly
+// completes. If the data is slower than this, the screen simply waits for it.
+const MIN_STARTUP_MS = 1600;
+
 export function ConnectionFeedback({ children }: { children: ReactNode }) {
   useLanguage();
   const [screens, setScreens] = useState(0);
@@ -180,6 +184,7 @@ export function WorkspaceReady({ children }: { children: ReactNode }) {
   );
   const [moduleError, setModuleError] = useState<unknown>();
   const [modulesReady, setModulesReady] = useState(false);
+  const [minTimePassed, setMinTimePassed] = useState(false);
   const administrator = isAdministrator(state.session);
   useEffect(() => {
     let active = true;
@@ -218,10 +223,19 @@ export function WorkspaceReady({ children }: { children: ReactNode }) {
     if ((state.status === "authenticated" || state.status === "offline" || state.status === "guest") && state.session)
       void preparation.prepare(state.session).catch(() => {});
   }, [state.status, state.session]);
+  const dataReady =
+    snapshot.identity === auth.identity() && snapshot.status === "ready";
+  // Minimum entrance time, independent of when the data lands: on a fast load
+  // the screen still plays the full 0→100% sweep; on a slow load it just
+  // keeps waiting (the bar tracks the real completion, never jumps ahead).
+  useEffect(() => {
+    const timer = window.setTimeout(() => setMinTimePassed(true), MIN_STARTUP_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
   if (
-    snapshot.identity === auth.identity() &&
-    snapshot.status === "ready" &&
-    modulesReady
+    dataReady &&
+    modulesReady &&
+    minTimePassed
   )
     return children;
   return (
