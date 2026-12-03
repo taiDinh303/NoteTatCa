@@ -57,6 +57,7 @@ import { IconButton, Logo, Modal, Spinner } from "../shared/ui";
 import { SessionExpiredDialog, ShellAccountMenu } from "./ShellControls";
 import { GuestBanner } from "./GuestControls";
 import { useTheme } from "../shared/useTheme";
+import { WindowScrollRail } from "../shared/WindowScrollRail";
 import { desktopNoteWidth, DESKTOP_NOTE_GAP } from "../shared/workspaceGrid";
 const LabelsManager = lazy(() => import("../features/labels/LabelsManager"));
 const Sidebar = memo(function Sidebar({
@@ -225,6 +226,16 @@ export default function AppShell() {
     location.pathname.startsWith("/settings") ||
     location.pathname === "/notifications" ||
     location.pathname === "/help";
+  // Note-list routes (/notes, /trash, /labels, /notes/:id) and hidden-notes
+  // scroll through the dedicated notes zoom viewport, which renders its own
+  // far-right rail (NotesZoomViewport). Every other content route scrolls the
+  // shell and gets the shared full-height rail so the scrollbar sits in one
+  // fixed spot.
+  const usesNotesRail =
+    /^\/(notes(\/[^/]+)?|trash|labels\/[^/]+|hidden-notes)(\/|$)/.test(
+      location.pathname,
+    );
+  const showWindowRail = !usesNotesRail;
   useEffect(() => {
     if (!keepHiddenRoute) leaveHiddenContext();
   }, [keepHiddenRoute]);
@@ -301,7 +312,7 @@ export default function AppShell() {
     <div
       ref={shell}
       data-workspace-list={/^\/(notes|hidden-notes|reminders|trash|notifications|labels)(\/|$)/.test(location.pathname) ? "" : undefined}
-      className={`app-shell customer-shell ${sidebarHidden ? "sidebar-hidden" : ""} ${settingsTitle ? "settings-area" : ""} ${hiddenArea && !vaultUnlocked ? "vault-no-sidebar" : ""}`}
+      className={`app-shell customer-shell ${sidebarHidden ? "sidebar-hidden" : ""} ${settingsTitle ? "settings-area" : ""} ${hiddenArea && !vaultUnlocked ? "vault-no-sidebar" : ""} ${showWindowRail ? "has-window-rail" : ""}`}
     >
       <a href="#workspace-main" className="skip-link">
         {tr("Skip to content")}
@@ -445,6 +456,9 @@ export default function AppShell() {
           <RouteContent><Outlet /></RouteContent>
         </main>
       </div>
+      {showWindowRail ? (
+        <WindowScrollRail container={shell} targetKey={location.pathname} />
+      ) : null}
       <Modal
         open={mobile}
         onClose={() => setMobile(false)}

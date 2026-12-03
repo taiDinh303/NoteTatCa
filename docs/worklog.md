@@ -1,3 +1,23 @@
+## Scrollbar: thống nhất thanh cuộn sát phải (chuẩn All notes) + đồng nhất 3 trang Settings/Help/Notifications (frontend) — 2026-12-03
+
+- **Yêu cầu (chủ sở hữu, 4 hình)**: (1) Help (h2) thanh cuộn chưa sát phải như All notes (h1); (2) Settings (h3) thanh cuộn đã sát phải nhưng **không đè lên header** → mỗi lần Help↔All notes thanh cuộn nhảy lên/xuống → lấy thanh cuộn All notes làm chuẩn, thống nhất 1 cách cuộn; (3) 3 trang Settings / Help & feedback / Notifications cùng 1 phong cách: cỡ chữ mục, cỡ chữ nội dung, vị trí nút, padding/trên/dưới đồng nhất để không xê dịch khi chuyển mục.
+
+- **Nguyên nhân (phân tích CSS)**: All notes dùng `NotesZoomViewport` → viewport cuộn nội bộ (ẩn thanh native) + rail cố định `.notes-window-scrollbar` (`position:fixed; inset:0 0 0 auto; width:12px; z-index:30`) **trọn cao cửa sổ, đè lên header 77px, sát phải**. Các trang còn lại (Help/Settings/Preferences/Notifications) cuộn bằng thanh native trên `.workspace-main`/`.inbox-scroll` → thanh nằm **lõm vào, bắt đầu dưới header**, nên Help bị "không sát phải" và Help↔Notes nhảy.
+
+- **Sửa (thanh cuộn)**:
+  - **`shared/WindowScrollRail.tsx` (mới)**: rail chung (class `.notes-window-scrollbar`), đồng bộ thumb + offset của scroller hiện tại (`.inbox-scroll`/`.reminders-scroll` nếu có, ngược lại `.workspace-main`), tự ẩn khi nội dung vừa; `ResizeObserver` cập nhật theo resize.
+  - **`app/AppShell.tsx`**: thêm class `has-window-rail` + render `<WindowScrollRail container={shell} targetKey={pathname} />` cho mọi route **không phải** note-list. `usesNotesRail` (regex `/notes(…)?|trash|labels/…|hidden-notes`) không nhận rail (để đúng rail zoom của chúng).
+  - **`styles.css`**: di chuyển base `.notes-window-scrollbar`/`.notes-window-scrollbar > div` từ chunk notes-only (`NotesZoomViewport.css`) ra global (để luôn có sẵn trên Help/Settings/Notifications); thêm `.customer-shell.has-window-rail` ẩn thanh native (`.workspace-main`/`.inbox-scroll`/`.reminders-scroll` → `scrollbar-width:none` + `::-webkit-scrollbar{display:none}`) và thống nhất `padding-top:16px` cho `.workspace-main`.
+  - **`features/notes/NotesZoomViewport.css`**: bỏ base rail (đã có ở global), giữ comment trỏ về global.
+
+- **Sửa (đồng nhất 3 trang)**: **`features/help/help.css`**: bỏ `max-width:1080px; margin:0 auto` (Help đang căn giữa → lệch trái/phải so với Settings/Notifications full-width) → giúp Help left-align giống 2 trang kia. Settings (tab + `.settings-card 26px`, section title 15px, content 11–12px), Help (h1 24, section 17, guide 14, content 13, card 12px/20px), Notifications (tab 14px, row title 12, 8px) đã share `.workspace-main` (cùng padding-top 16px, cùng rail) → chuyển giữa các mục không còn xê dịch ngang.
+
+- **Kết quả**: tất cả nội dung (Help/Settings/Notifications/Reminders) + All notes cùng **một rail sát phải, cao đầy, đè lên header** → chuyển qua lại không nhảy. 3 trang cùng lề/cỡ chữ/các khoảng cách → không xê dịch.
+
+- **Validation**: `npm run typecheck` EXIT 0; `npm run lint` EXIT 0; `npm run build` PASS; `npm run test` 22 files / 171 pass (1 skip sẵn có). Backend: KHÔNG đổi.
+
+- **Phạm vi**: `ntc_react/src/{shared/WindowScrollRail.tsx, app/AppShell.tsx, styles.css, features/notes/NotesZoomViewport.css, features/help/help.css}`. Ghi chú: chưa mở trình duyệt kiểm tra trực quan (rail + đồng bộ offset) — cần chủ sở hữu reload Help/Settings/Notifications/All notes xác nhận.
+
 ## Loading UX: F5 hiện card "Preparing your workspace" (amber bar sweep), không vòng xoay trần (frontend) — 2026-12-03
 
 - **Yêu cầu (chủ sở hữu, 2 hình)**: (1) khi nhấn workspace → thanh đầy 100% (ĐÚNG, giữ); (2) F5 reload hiện "Preparing your workspace" 29% → rồi **nhảy ra vòng xoay trần (hình 2, không card)** → MONG ĐỢI là không có cái này (vòng trần chỉ cho trang con/mục).

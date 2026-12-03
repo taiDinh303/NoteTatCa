@@ -1,6 +1,7 @@
+/* Left-aligned full-width so Help lines up with Settings/Notifications (same
+   left/right edges, same top offset) and the content doesn't shift when moving
+   between those pages. */
 .help-page {
-  max-width: 1080px;
-  margin: 0 auto;
   padding-bottom: 24px;
 }
 .help-heading {

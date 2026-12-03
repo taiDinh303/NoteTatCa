@@ -4635,6 +4635,47 @@ html:has(.customer-shell) { scrollbar-gutter: auto; }
 .customer-shell[data-workspace-list] .inbox-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; }
 .customer-shell[data-workspace-list] .reminders-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; }
 .customer-shell[data-workspace-list] .inbox-mark-read { height: 34px; padding-block: 0; }
+/* Content pages without the notes rail (Help, Settings, Preferences,
+   Notifications, Reminders) scroll the shell and expose the shared
+   far-right, full-height rail instead of a native bar that starts below the
+   header. Hide the native bars so only that one fixed rail shows, which keeps
+   the scrollbar in the same place on every route (no up/down jump) and lets it
+   sit flush against the right edge over the header, matching All notes. */
+.customer-shell.has-window-rail .workspace-main,
+.customer-shell.has-window-rail .inbox-scroll,
+.customer-shell.has-window-rail .reminders-scroll {
+  scrollbar-width: none;
+}
+.customer-shell.has-window-rail .workspace-main::-webkit-scrollbar,
+.customer-shell.has-window-rail .inbox-scroll::-webkit-scrollbar,
+.customer-shell.has-window-rail .reminders-scroll::-webkit-scrollbar {
+  display: none;
+}
+/* Uniform top offset so the first content row starts at the same height on
+   every content page. */
+.customer-shell.has-window-rail .workspace-main { padding-top: 16px; }
+/* Shared far-right, full-window-height rail. Fixed at the window's right edge
+   and overlapping the 77px header, so it sits flush against the right edge in
+   the same place on every content route. It mirrors its scroller's thumb
+   range and offset (see WindowScrollRail). Used by All notes and by every
+   page that opts in via .has-window-rail, so the scrollbar position is one
+   consistent, header-spanning rail. */
+.notes-window-scrollbar {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: 12px;
+  z-index: 30;
+  overflow-x: hidden;
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  visibility: hidden;
+}
+.notes-window-scrollbar > div {
+  width: 1px;
+  pointer-events: none;
+}
 .note-open-loading { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: #20293655; }
 .labels-heading {
   width: 100%;
