@@ -1,3 +1,24 @@
+## Loading UX: F5 chạy hết animation (thanh tiến độ đầy 0→100% trước khi vào danh sách) (frontend) — 2026-12-04
+
+- **Yêu cầu (chủ sở hữu)**: từ Home mở workspace thì thanh tiến độ chạy đủ 100% rồi vào danh sách (ĐÚNG); nhưng nhấn F5 thì thanh chưa đầy (chưa tới ~một nửa) đã vào luôn → mong muốn F5 cũng **chạy hết hoạt ảnh, thanh tiến độ đầy trước khi vào**.
+
+- **Nguyên nhân (phân tích Startup.tsx/router.tsx)**: F5 đi qua 2 màn: (1) `PreparingScreen` (fallback `Suspense` của Root + `Authenticated` khi `auth.status === "loading"`) dùng thanh **indeterminate** — khối amber 35% trượt đi-trở, **không bao giờ "đầy"**, và (2) sau đó là `WorkspaceReady` (bar determinate 0→100% + gate `MIN_STARTUP_MS`). Trên Home, chunk/auth đã resolve nên BỎ qua màn 1, chỉ còn `WorkspaceReady` → bar chạy đủ 100% rồi mới vào. F5 có cả màn 1 (block trượt không đầy) + chuyển tiếp sang màn 2 (bar reset) → nhìn như "chưa tới nửa đã vào".
+
+- **Sửa (Startup.tsx)**:
+  - Thêm **entry clock chung** module-level (`entryEpoch` + `markEntryEpoch`/`entryFloor`, floor theo `MIN_STARTUP_MS`), cả `PreparingScreen` và `WorkspaceReady` **anchor cùng 1 epoch** → thanh cuộn là **một dải 0→100% liên tục**, không reset khi chuyển tiếp.
+  - Component mới **`EntryProgress`**: chạy rAF, fill 0→100% trong đúng `MIN_STARTUP_MS` rồi giữ ở 100%; reduced-motion → ngay 100%.
+  - `PreparingScreen`: bỏ thanh indeterminate (khối 35% trượt) → dùng `EntryProgress` (0→100% đầy).
+  - `WorkspaceReady`: đổi gate `minTimePassed` (timer 1.6s riêng) thành **`clockDone`** (đợi cùng entry clock đầy 100%) + dùng `EntryProgress` cho bar → F5 & Home đều "đầy 100% trước khi vào", bar không nhảy giữa 2 màn.
+  - Sửa theo lint `react-hooks/set-state-in-effect`: reduced-motion tính khi render, setState chỉ trong callback (rAF/timeout).
+
+- **Sửa (styles.css)**: thêm modifier `.startup-progress-fill.entry-fill` (`animation:none` — JS rAF điều khiển width; `transition: width .25s linear` để mượt giữa các frame). Bỏ class `.startup-progress-fill.indeterminate` (không còn consumer). Giữ `prefers-reduced-motion` carve-out.
+
+- **Kết quả**: F5 và Home cùng hiện card "Preparing your workspace" + thanh amber **chạy 0→100% đầy** trước khi vào danh sách; không còn thanh trượt nửa chừng vào sớm, không reset khi chuyển tiếp giữa các màn loading.
+
+- **Validation**: `npm run typecheck` EXIT 0; `npm run lint` EXIT 0 (sửa 2 lỗi set-state-in-effect); `npm run build` PASS; `npm run test` 22 files / 171 pass (1 skip sẵn có). Backend: KHÔNG đổi.
+
+- **Phạm vi**: `ntc_react/src/{app/Startup.tsx, styles.css}` + entry này. Ghi chú: chưa mở trình duyệt kiểm tra trực quan F5 — cần chủ sở hữu F5 xác nhận thanh chạy đủ 100% trước khi vào.
+
 ## Performance: bỏ blur backdrop khi mở note (desktop + mobile) (frontend) — 2026-12-04
 
 - **Yêu cầu (chủ sở hữu, 1 hình)**: mở note bị lag, mở note chậm → yêu cầu bỏ blur khi mở note.

@@ -33,6 +33,21 @@ import type {
 // completes. If the data is slower than this, the screen simply waits for it.
 const MIN_STARTUP_MS = 1600;
 
+// Shared entry clock. The whole workspace entrance is ONE continuous 0→100%
+// sweep. The early placeholder (PreparingScreen, shown while the app chunks or
+// the session restore load on F5) and the data gate (WorkspaceReady) both anchor
+// to this single epoch, so the bar never resets when the first hands off to the
+// second, and it reaches 100% exactly as the workspace becomes enterable.
+let entryEpoch = 0;
+function markEntryEpoch(now: number = performance.now()) {
+  if (!entryEpoch) entryEpoch = now;
+}
+// 0..1 share of the minimum entry time already elapsed on the shared clock.
+function entryFloor(now: number) {
+  if (!entryEpoch) entryEpoch = now;
+  return Math.min(1, Math.max(0, (now - entryEpoch) / MIN_STARTUP_MS));
+}
+
 export function ConnectionFeedback({ children }: { children: ReactNode }) {
   useLanguage();
   const [screens, setScreens] = useState(0);
@@ -142,21 +157,54 @@ export function PageLoader() {
   );
 }
 
-// Main workspace entry (F5 / first load): the amber card with a sweeping
-// progress bar — the same look as "Preparing your workspace". Kept separate
-// from the bare PageLoader so the main entry never flashes a bare circle;
-// sub-pages still use the spinner-only PageLoader.
+// 0→100% entry bar shared by every workspace-entrance screen. It is anchored
+// to the single entry clock (markEntryEpoch / entryFloor) and fills smoothly to
+// 100% over MIN_STARTUP_MS, then holds. Because both the early placeholder and
+// the data gate read the same clock, the sweep is one continuous fill — the bar
+// reaches 100% exactly when the workspace becomes enterable, and the handoff
+// never restarts or resets it.
+function EntryProgress({ label }: { label: string }) {
+  const [pct, setPct] = useState(() => {
+    const reduced =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    return reduced ? 100 : Math.round(entryFloor(performance.now()) * 100);
+  });
+  useEffect(() => {
+    // Reduced motion skips the sweep (already at 100% above); the rAF loop only
+    // runs when the user wants the visible 0→100% fill.
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
+    let raf = 0;
+    const tick = () => {
+      const next = Math.round(entryFloor(performance.now()) * 100);
+      setPct((prev) => (next > prev ? next : prev));
+      if (next < 100) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return (
+    <div
+      className="startup-progress-track"
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={pct}
+    >
+      <span className="startup-progress-fill entry-fill" style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+// Main workspace entry (F5 / first load): the amber card with a 0→100% sweep
+// that always completes before the list appears. Kept separate from the bare
+// PageLoader so the main entry never flashes a bare circle; sub-pages still
+// use the spinner-only PageLoader.
 export function PreparingScreen() {
   useLanguage();
   return (
     <StartupScreen title={tr("Preparing your workspace")}>
-      <div
-        className="startup-progress-track"
-        role="progressbar"
-        aria-label={tr("Workspace loading")}
-      >
-        <span className="startup-progress-fill indeterminate" />
-      </div>
+      <EntryProgress label={tr("Workspace loading")} />
     </StartupScreen>
   );
 }
@@ -215,7 +263,7 @@ export function WorkspaceReady({ children }: { children: ReactNode }) {
   );
   const [moduleError, setModuleError] = useState<unknown>();
   const [modulesReady, setModulesReady] = useState(false);
-  const [minTimePassed, setMinTimePassed] = useState(false);
+  const [clockDone, setClockDone] = useState(false);
   const administrator = isAdministrator(state.session);
   useEffect(() => {
     let active = true;
@@ -256,17 +304,34 @@ export function WorkspaceReady({ children }: { children: ReactNode }) {
   }, [state.status, state.session]);
   const dataReady =
     snapshot.identity === auth.identity() && snapshot.status === "ready";
-  // Minimum entrance time, independent of when the data lands: on a fast load
-  // the screen still plays the full 0→100% sweep; on a slow load it just
-  // keeps waiting (the bar tracks the real completion, never jumps ahead).
+  // Entry gate. Both the early placeholder (PreparingScreen) and this gate
+  // read the same entry clock, so on a fast load the 0→100% sweep always
+  // finishes before the list appears; on a slow load the gate just waits for
+  // the real data in addition. Reduced motion completes immediately (no
+  // visible sweep). This replaces the previous independent 1.6s timer so the
+  // sweep never restarts when the placeholder hands off.
+  const reducedMotion =
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   useEffect(() => {
-    const timer = window.setTimeout(() => setMinTimePassed(true), MIN_STARTUP_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
+    markEntryEpoch(performance.now());
+    if (reducedMotion) {
+      // No visible sweep; still wait a beat so the handoff is not jarring.
+      const id = window.setTimeout(() => setClockDone(true), 200);
+      return () => window.clearTimeout(id);
+    }
+    let raf = 0;
+    const tick = () => {
+      if (entryFloor(performance.now()) >= 1) setClockDone(true);
+      else raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [reducedMotion]);
   if (
     dataReady &&
     modulesReady &&
-    minTimePassed
+    clockDone
   )
     return children;
   return (
@@ -319,25 +384,10 @@ export function WorkspaceReady({ children }: { children: ReactNode }) {
               </strong>
             ) : null}
           </div>
-          <div
-            className="startup-progress-track"
-            role="progressbar"
-            aria-label={tr("Workspace loading")}
-            aria-valuemin={0}
-            aria-valuemax={snapshot.total || 1}
-            aria-valuenow={snapshot.completed}
-          >
-            <span
-              className="startup-progress-fill"
-              style={{
-                width: `${
-                  snapshot.total
-                    ? Math.round((snapshot.completed / snapshot.total) * 100)
-                    : 0
-                }%`,
-              }}
-            />
-          </div>
+          {/* Same continuous 0→100% sweep as PreparingScreen (shared clock),
+              so the handoff never resets the bar; it reaches 100% right before
+              entry and the collection count above stays honest on slow loads. */}
+          <EntryProgress label={tr("Workspace loading")} />
         </>
       )}
       {snapshot.tasks.length ? (

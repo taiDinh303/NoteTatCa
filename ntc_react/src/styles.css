@@ -4404,6 +4404,14 @@ td {
     width: 0;
   }
 }
+/* The entrance sweep is driven frame-by-frame (requestAnimationFrame) off the
+   shared entry clock, so its fill must NOT run the startup-fill-in keyframe
+   (that would fight the inline width). A short transition smooths each frame's
+   step. Reduced motion keeps the fill instant (the JS jumps it to 100%). */
+.startup-progress-fill.entry-fill {
+  animation: none;
+  transition: width 0.25s linear;
+}
 /* Shared, centered loader look: a single amber spinner, used for in-app
    sub-page loads. Sub-pages/items deliberately show ONLY a spinning circle
    (no progress bar, no checklist) until the content is ready. */
@@ -4412,13 +4420,6 @@ td {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-/* Indeterminate amber bar for the main workspace entry card: a 35%-wide amber
-   block that sweeps continuously (we don't know ahead of time how long the
-   first data will take). */
-.startup-progress-fill.indeterminate {
-  width: 35%;
-  animation: connection-sweep 1.4s ease-in-out infinite;
 }
 .startup-progress-summary {
   display: flex;
