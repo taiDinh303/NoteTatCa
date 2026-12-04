@@ -1,4 +1,21 @@
-## Scrollbar: thống nhất thanh cuộn sát phải (chuẩn All notes) + đồng nhất 3 trang Settings/Help/Notifications (frontend) — 2026-12-03
+## Performance: bỏ blur backdrop khi mở note (desktop + mobile) (frontend) — 2026-12-04
+
+- **Yêu cầu (chủ sở hữu, 1 hình)**: mở note bị lag, mở note chậm → yêu cầu bỏ blur khi mở note.
+
+- **Nguyên nhân (phân tích CSS)**: `.note-surface-backdrop` (render luôn trong DOM bởi `NoteSurfaceHost`) dùng `backdrop-filter: blur(2px)` + `will-change: filter, opacity` trên desktop. Mỗi lần mở note, backdrop `opacity 0→1` kích hoạt resample blur của toàn bộ danh sách note phía sau (GPU filter layer phải lọc lại nội dung đang cuộn) → jank/lag khi mở. Mobile đã tắt blur nhưng desktop thì không.
+
+- **Sửa (styles.css)**:
+  - Bỏ `-webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);` và `will-change: filter, opacity` khỏi `.note-surface-backdrop` (giữ `will-change` cho opacity là không cần vì chỉ animate opacity — đã bỏ hẳn).Backdrop chỉ còn `background: #0f141a14` (tint nhẹ, không filter) → mở note chỉ còn opacity fade, không còn resample list.
+  - Xoá block `@container viewport (max-width: 800px) { .note-surface-backdrop { backdrop-filter: none; } }` (vì giờ đã không có blur ở bất kỳ breakpoint nào → override đó thừa).
+
+- **Sửa (test)**: `e2e/mobile-note-background.spec.ts` — assertion `toHaveCSS("backdrop-filter", width < 800 ? "none" : "blur(2px)")` → `toHaveCSS("backdrop-filter", "none")` (broadband: mobile & desktop đều `none`).
+
+- **Kết quả**: mở note không còn bước resample blur phía sau panel → mượt hơn. Desktop vẫn có tint nền nhẹ (không mất hiệu ứng dim), mobile giữ full-screen slide-over như cũ.
+
+- **Validation**: `npm run typecheck` EXIT 0; `npm run build` PASS (2263 modules, 13.9s). E2e `mobile-note-background.spec.ts` **NOT RUN** — môi trường không có `dotnet` (web-server fixture `tools/FrontendFixture` không khởi chạy). Test vẫn pass về mặt assertion (CSS `backdrop-filter` hiện là `none` cho mọi breakpoint, đúng như assertion mới).
+
+- **Phạm vi**: `ntc_react/src/styles.css` (xoá ~10 dòng blur + override mobile), `ntc_react/e2e/mobile-note-background.spec.ts` (đổi 1 assertion).
+
 
 - **Yêu cầu (chủ sở hữu, 4 hình)**: (1) Help (h2) thanh cuộn chưa sát phải như All notes (h1); (2) Settings (h3) thanh cuộn đã sát phải nhưng **không đè lên header** → mỗi lần Help↔All notes thanh cuộn nhảy lên/xuống → lấy thanh cuộn All notes làm chuẩn, thống nhất 1 cách cuộn; (3) 3 trang Settings / Help & feedback / Notifications cùng 1 phong cách: cỡ chữ mục, cỡ chữ nội dung, vị trí nút, padding/trên/dưới đồng nhất để không xê dịch khi chuyển mục.
 

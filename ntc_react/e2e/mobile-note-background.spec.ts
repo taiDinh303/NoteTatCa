@@ -73,9 +73,9 @@ for (const engine of engines) {
           await unchanged();
           const overlay = page.locator(".note-surface-backdrop");
           // The persistent note panel always renders a full-window backdrop.
-          // Mobile is a full-screen slide-over (nothing sits behind it) so the
-          // blur is disabled; desktop keeps a light 2px dim.
-          await expect(overlay).toHaveCSS("backdrop-filter", width < 800 ? "none" : "blur(2px)");
+          // No backdrop-filter anywhere: mobile is a full-screen slide-over
+          // and desktop dimming is plain tint only (blur made note-open lag).
+          await expect(overlay).toHaveCSS("backdrop-filter", "none");
           await expect(overlay).toHaveClass(/is-open/);
           expect(await overlay.boundingBox()).toEqual({ x: 0, y: 0, width, height: 860 });
           if (engine === "webkit" && width < 800) {

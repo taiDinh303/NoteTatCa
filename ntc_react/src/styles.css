@@ -4719,20 +4719,15 @@ html:has(.customer-shell) { scrollbar-gutter: auto; }
   animation: none;
   z-index: 71;
 }
-/* Keep-style backdrop: a very light blur + tint. The backdrop stays in the
-   DOM at all times; opening a note only animates its opacity (a cheap
-   compositor step). `will-change: filter` keeps the 2px blur cached on the
-   GPU so note-open is never blocked by a first-time filter paint. The
-   remaining cost is re-sampling the list while it actually moves behind
-   the panel — acceptable for a 2px blur. */
+/* Keep-style backdrop: a very light tint. The backdrop stays in the DOM at
+   all times; opening a note only animates its opacity (a cheap compositor
+   step). No backdrop-filter: resampling the list behind the panel made
+   note-open feel laggy, so dimming is done with the plain background only. */
 .note-surface-backdrop {
   position: fixed;
   inset: 0;
   z-index: 70;
   background: #0f141a14;
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
-  will-change: filter, opacity;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.15s ease-out;
@@ -4800,13 +4795,6 @@ html:has(.customer-shell) { scrollbar-gutter: auto; }
 @container viewport (max-width: 480px) { .note-view-timestamp { font-size: 10px; } }
 .note-viewer .rich-editor { cursor: text; }
 @container viewport (max-width: 800px) {
-  /* The note panel is a full-screen slide-over on phones, so nothing sits
-     behind the backdrop: disable its blur to avoid resampling the scrolled
-     list. Desktop keeps the light 2px dim. */
-  .note-surface-backdrop {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
   /* On phones the panel becomes a full-screen slide-over (Keep mobile), not
      a side strip. It sits above the list; no backdrop dims anything. */
   .modal.note-editor-modal:not(.fullscreen) {
