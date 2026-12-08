@@ -2,6 +2,7 @@ import { memo, useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import {
   Bell,
+  Check,
   LockKeyhole,
   Pin,
   PinOff,
@@ -29,6 +30,9 @@ export const NoteCard = memo(function NoteCard({
   hasMascot = false,
   hidden = false,
   onUnhide,
+  selectable = false,
+  selected = false,
+  onToggleSelect,
 }: {
   note: Note;
   onOpen: (id: string) => void;
@@ -43,6 +47,9 @@ export const NoteCard = memo(function NoteCard({
   hasMascot?: boolean;
   hidden?: boolean;
   onUnhide?: (note: Note) => void;
+  selectable?: boolean;
+  selected?: boolean;
+  onToggleSelect?: (id: string) => void;
 }) {
   useLanguage();
   const guestMode = useAuth().status === "guest";
@@ -91,11 +98,16 @@ export const NoteCard = memo(function NoteCard({
         backgroundColor: note.backgroundColor || undefined,
         opacity: isDragging ? 0.95 : 1,
       }}
-      className={`note-card ${draggable ? "draggable" : ""} ${isDragging ? "dragging" : ""} ${note.backgroundColor ? "colored" : ""}`}
+      className={`note-card ${draggable && !selectable ? "draggable" : ""} ${isDragging ? "dragging" : ""} ${note.backgroundColor ? "colored" : ""} ${selectable ? "selectable" : ""} ${selected ? "selected" : ""}`}
       data-testid={`note-${note.id}`}
       onPointerEnter={warmNoteWorkspace}
       onFocus={warmNoteWorkspace}
       onClick={(event) => {
+        if (selectable) {
+          event.preventDefault();
+          onToggleSelect?.(note.id);
+          return;
+        }
         // Title/preview and action controls handle their own clicks. Let the
         // rest of the card open the note without nesting interactive elements.
         if (
@@ -120,6 +132,18 @@ export const NoteCard = memo(function NoteCard({
         if (canStartDrag(event.target)) listeners?.onTouchStart?.(event);
       }}
     >
+      {selectable ? (
+        <span
+          className="note-card-select"
+          role="checkbox"
+          aria-checked={selected}
+          aria-label={tr("Select {0}", title)}
+        >
+          <span className="note-card-select-box">
+            {selected ? <Check size={14} aria-hidden="true" /> : null}
+          </span>
+        </span>
+      ) : null}
       <div className="note-card-top">
         {note.title?.trim() ? (
           <button

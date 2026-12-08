@@ -177,6 +177,53 @@ export class WorkspaceService {
       if (this.labelQueues.get(key) === queued) this.labelQueues.delete(key);
     }
   }
+  /**
+   * Attach (or remove) one label across many of the caller's notes in a single
+   * request, with optimistic cache updates. The server applies it atomically;
+   * on failure the optimistic labels are rolled back. `add` is the safe,
+   * non-destructive default. Returns the number of notes actually changed.
+   */
+  async applyLabelBatch(
+    notes: Note[],
+    label: Label,
+    add = true,
+  ): Promise<number> {
+    const owner = this.identity();
+    if (!owner) return 0;
+    const ids = new Set<string>();
+    const optimistically = new Map<string, Note>();
+    for (const note of notes) {
+      if (note.userId !== owner || note.deletedTime) continue;
+      ids.add(note.id);
+      const has = note.tags.some((t) => t.id === label.id);
+      if (add === has) continue;
+      const tags = add
+        ? has
+          ? note.tags
+          : [...note.tags, label]
+        : note.tags.filter((t) => t.id !== label.id);
+      optimistically.set(note.id, { ...note, tags });
+    }
+    if (ids.size === 0) return 0;
+    const changed = [...optimistically.entries()].map(([id, note]) => ({
+      id,
+      note,
+      original: notes.find((n) => n.id === id)!,
+    }));
+    changed.forEach(({ note }) => this.commit(note));
+    try {
+      const count = await this.notes.applyLabelBatch(
+        [...ids],
+        label.id,
+        add,
+      );
+      await this.refreshNotes().catch(() => {});
+      return count;
+    } catch (error) {
+      changed.forEach(({ original }) => this.commit(original));
+      throw error;
+    }
+  }
   async pin(note: Note) {
     const owner = this.identity();
     const revisionKey = `${owner}:${note.id}`;

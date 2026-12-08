@@ -1085,6 +1085,109 @@ strong {
 .note-card.draggable.dragging { cursor: default; }
 .note-card .note-open,
 .note-card .note-card-identity { cursor: default; }
+
+/* Bulk-label selection mode: cards become tap-to-select targets and show a
+   corner checkbox. The whole card toggles, so the inner controls are
+   visually dimmed and non-interactive while the batch bar handles the work. */
+.note-card.selectable { cursor: pointer; }
+.note-card.selectable .note-open,
+.note-card.selectable .note-card-identity,
+.note-card.selectable .row-actions .icon-button { pointer-events: none; opacity: 0.55; }
+.note-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), 0 7px 20px #2734440c;
+  background: var(--accent-soft, #4f8fe310);
+}
+.note-card-select {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+}
+.note-card-select-box {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 2px solid var(--accent);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  box-shadow: 0 1px 4px #27344420;
+  transition: background 0.15s;
+}
+.note-card.selected .note-card-select-box { background: var(--accent); }
+.note-card-select-box svg { filter: drop-shadow(0 1px 1px #0003); }
+
+/* Sticky bulk-action bar (bottom on PC, bottom sheet on mobile). */
+.batch-bar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 18px;
+  z-index: 90;
+  width: min(720px, calc(calc(100vw / var(--interface-scale)) - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px #17242c33;
+}
+.batch-bar-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.batch-bar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.batch-label-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 220px;
+  min-width: 200px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--hover);
+}
+.batch-label-label {
+  font-size: 12px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.batch-label-field select {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+.batch-label-field select:focus { outline: none; }
+.batch-bar .button { flex-shrink: 0; }
+@media (max-width: 800px) {
+  .batch-bar {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    transform: none;
+    bottom: 8px;
+  }
+  .batch-bar-controls { flex-direction: column; align-items: stretch; }
+  .batch-bar-controls .button { width: 100%; }
+}
 .note-card-top {
   display: flex;
   justify-content: space-between;

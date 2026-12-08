@@ -1,3 +1,23 @@
+## Chọn label cho nhiều note cùng lúc (bulk label) — full-stack — 2026-12-08
+
+- **Yêu cầu (chủ sở hữu)**: "chọn 1 label cho hàng loạt note, không muốn thêm từng cái vì lâu/chậm. Làm cách tốt nhất + thuận lợi lâu dài, được can thiệp backend. Push lên để test."
+
+- **Backend (1 request, 1 transaction, atomic, owner-scoped)**:
+  - `INoteTagService` + `NoteTagService.ApplyLabelBatchAsync(noteIds, tagId, add)`: thêm/gỡ 1 label cho nhiều note trong `InTransactionAsync`. `add` (mặc định, an toàn) upsert link, bỏ qua note đã có hoặc đang ở trần 20 label; `remove` chỉ xóa link có sẵn, không đụng label khác. Trả về **số note thực sự thay đổi**. Chỉ ghi notes `UserId == current && DeletedTime == null` → an toàn cross-account (label của user khác → 404).
+  - `LabelBatchModelView` (noteIds, tagId, add) + endpoint `POST /api/v1/notes/labels` trong `NotesController` (reject request rỗng).
+
+- **Frontend**:
+  - `repositories.ts.applyLabelBatch` → 1 POST. `workspace.applyLabelBatch(notes, label, add)`: optimistic update cache các note (add/remove tag) + rollback khi lỗi.
+  - `NotesPage`: chế độ "Select" (nút toolbar, chỉ hiện khi không trash + có >1 note) → card hiện checkbox góc, click = chọn. **Batch bar** sticky đáy: "N notes selected" + picker label + **Add label** / **Remove label** / Cancel. Sau khi apply tự thoát chế độ chọn + toast "X added to N notes".
+  - `NoteCard`: props `selectable/selected/onToggleSelect` + overlay checkbox (CSS làm mất tác dụng các control trong card khi select mode). `styles.css` cho `.note-card.selectable/.selected` + `.note-card-select` + `.batch-bar` (responsive mobile).
+  - i18n `messages.ts` (vi/zh/ja): Select, Cancel selection, "{0} notes selected", Apply label to selected notes, Choose a label, No labels yet, Remove label, "{0} added to {1} notes", "{0} removed from {1} notes", Select {0}, Label.
+
+- **Test + E2E**:
+  - `NoteTagBatchTests.cs` (3 integration): add 1-request idempotent + trần 20 label; remove giữ label khác + idempotent; owner-scoped (trash ignore, cross-owner 404, id lạ bỏ qua, request rỗng 400) → **PASS (3/3)** bằng `D:\dotnet`.
+  - `e2e/batch-labels.spec.ts`: chọn 3 note → thêm label "Work" → toast "Work added to N notes" → tự thoát chọn.
+
+- `npm run typecheck` + `lint` + `build` sạch; `dotnet build` (API + Tests) sạch.
+
 ## F5 / vào trang: giữ MỖI design loading duy nhất (card "collections ready"), không nhảy lên xuống (frontend) — 2026-12-07
 
 - **Yêu cầu (chủ sở hữu)**: "loading F5 / vào trang chỉ giữ lại mỗi hình 2 (card chi tiết 'collections ready' + tasks); không muốn nó nhảy hình 1 -> hình 2 -> hình 1 -> màn hình chính, không nhảy lên xuống / thay đổi nhiều."

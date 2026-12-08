@@ -77,4 +77,15 @@ public sealed class NotesController(INoteService notes, INoteTagService labels) 
         public async Task<IActionResult> AddLabel(Guid id, Guid tagId) { await labels.AddTagToNoteAsync(id, tagId); return Success(true); }
     [HttpDelete("{id:guid}/tags/{tagId:guid}")] [ProducesResponseType(typeof(NTC.Core.Base.BaseResponse<bool>), 200)]
         public async Task<IActionResult> RemoveLabel(Guid id, Guid tagId) { await labels.RemoveTagFromNoteAsync(id, tagId); return Success(true); }
+    /// <summary>
+    /// Attach (or remove) one label across many of the caller's notes in a single
+    /// transaction. Returns the number of notes actually changed.
+    /// </summary>
+    [HttpPost("labels")] [ProducesResponseType(typeof(NTC.Core.Base.BaseResponse<int>), 200)]
+    public async Task<IActionResult> ApplyLabelBatch(LabelBatchModelView request)
+    {
+        if (request.NoteIds is not { Count: > 0 } || request.TagId == Guid.Empty)
+            throw DomainErrors.Invalid("Select at least one note and one label.");
+        return Success(await labels.ApplyLabelBatchAsync(request.NoteIds, request.TagId, request.Add));
+    }
 }

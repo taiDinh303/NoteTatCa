@@ -73,6 +73,14 @@ export class NotesRepository {
       body: { tagIds, version: note.version },
     });
   }
+  /** Attach or remove one label across many of the caller's notes in a single
+   *  request. Returns the number of notes actually changed. */
+  applyLabelBatch(noteIds: string[], tagId: string, add: boolean) {
+    return this.api.request<number>("/notes/labels", {
+      method: "POST",
+      body: { noteIds, tagId, add },
+    });
+  }
   trash(id: string) {
     return this.api.request<boolean>(`/notes/${id}/trash`, { method: "POST" });
   }

@@ -44,4 +44,43 @@ public sealed class NoteTagService(IUnitOfWork unitOfWork, ICurrentUser currentU
         foreach (var link in await Repository<NoteTag>().Entities.Where(x => x.NoteId == noteId).ToListAsync()) await Repository<NoteTag>().DeleteAsync(link);
         await UnitOfWork.SaveAsync();
     }
+    public async Task<int> ApplyLabelBatchAsync(IEnumerable<Guid> noteIds, Guid tagId, bool add)
+    {
+        var unique = noteIds.Where(id => id != Guid.Empty).Distinct().ToList();
+        if (unique.Count == 0) return 0;
+        await RequireTag(tagId);
+        return await InTransactionAsync(async () =>
+        {
+            var notes = await Repository<Note>().Entities
+                .Where(x => unique.Contains(x.Id) && x.UserId == UserId && x.DeletedTime == null)
+                .ToListAsync();
+            var links = await Repository<NoteTag>().Entities
+                .Where(x => unique.Contains(x.NoteId) && x.UserId == UserId)
+                .ToListAsync();
+            var byNote = links.GroupBy(x => x.NoteId).ToDictionary(x => x.Key, x => x.ToList());
+            int changed = 0;
+            foreach (var note in notes)
+            {
+                var current = byNote.TryGetValue(note.Id, out var list) ? list : new List<NoteTag>();
+                if (add)
+                {
+                    if (current.Any(l => l.TagId == tagId)) continue;
+                    if (current.Count >= 20) continue;
+                    await Repository<NoteTag>().InsertAsync(new() { NoteId = note.Id, TagId = tagId, UserId = UserId });
+                    await Repository<Note>().UpdateAsync(note);
+                    changed++;
+                }
+                else
+                {
+                    var link = current.FirstOrDefault(l => l.TagId == tagId);
+                    if (link == null) continue;
+                    await Repository<NoteTag>().DeleteAsync(link);
+                    await Repository<Note>().UpdateAsync(note);
+                    changed++;
+                }
+            }
+            await UnitOfWork.SaveAsync();
+            return changed;
+        });
+    }
 }
