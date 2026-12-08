@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   DndContext,
   MouseSensor,
@@ -65,14 +65,14 @@ function Row({
   clickGuardRef,
   labelPath,
   manualActive,
-  onApplyLabel,
+  onStartSelectionForLabel,
 }: {
   label: Label;
   onNavigate: () => void;
   clickGuardRef: React.RefObject<number>;
   labelPath: (label: Label) => string;
   manualActive?: (label: Label) => boolean;
-  onApplyLabel?: (label: Label) => void;
+  onStartSelectionForLabel?: (label: Label) => void;
 }) {
   const {
     setNodeRef,
@@ -86,6 +86,7 @@ function Row({
     id: label.id,
     transition: { duration: 200, easing: "ease-out" },
   });
+  const navigate = useNavigate();
   const linkContent = (
     <>
       <Hash size={17} style={{ color: label.color ?? undefined }} />
@@ -93,19 +94,49 @@ function Row({
     </>
   );
   const { selecting } = useSelection();
+  // A pending single-click navigation (deferred so a second click on the same
+  // label can win and enter bulk-select mode instead).
+  const pendingNav = useRef<{ id: string; timer: number } | null>(null);
+  useEffect(() => {
+    return () => {
+      if (pendingNav.current) window.clearTimeout(pendingNav.current.timer);
+    };
+  }, []);
   const guardClick = (event: React.MouseEvent) => {
     if (performance.now() < clickGuardRef.current) {
       event.preventDefault();
       return;
     }
-    // In bulk-select mode a label click applies it to every selected note
-    // instead of navigating to the filtered view.
     if (selecting) {
+      // Already in bulk-select mode: a label click retargets the pending
+      // label instead of navigating to its filtered view.
       event.preventDefault();
-      onApplyLabel?.(label);
+      onStartSelectionForLabel?.(label);
       return;
     }
-    onNavigate();
+    if (!onStartSelectionForLabel) {
+      onNavigate();
+      return;
+    }
+    // Double-clicking the label starts bulk-select for it, so a single
+    // click's navigation is deferred: a second click on the same label
+    // cancels it and enters selection instead of leaving the current view.
+    event.preventDefault();
+    const pending = pendingNav.current;
+    if (pending) window.clearTimeout(pending.timer);
+    if (pending && pending.id === label.id) {
+      pendingNav.current = null;
+      onStartSelectionForLabel(label);
+      return;
+    }
+    pendingNav.current = {
+      id: label.id,
+      timer: window.setTimeout(() => {
+        pendingNav.current = null;
+        navigate(labelPath(label));
+        onNavigate();
+      }, 300),
+    };
   };
   return (
     <div
@@ -159,14 +190,14 @@ export function SidebarLabels({
   onNavigate,
   labelPath = (label: Label) => `/labels/${label.id}`,
   manualActive,
-  onApplyLabel,
+  onStartSelectionForLabel,
 }: {
   labels: Label[];
   children?: React.ReactNode;
   onNavigate: () => void;
   labelPath?: (label: Label) => string;
   manualActive?: (label: Label) => boolean;
-  onApplyLabel?: (label: Label) => void;
+  onStartSelectionForLabel?: (label: Label) => void;
 }) {
   useLanguage();
   const auth = useAuth();
@@ -238,7 +269,7 @@ export function SidebarLabels({
               clickGuardRef={clickGuardRef}
               labelPath={labelPath}
               manualActive={manualActive}
-              onApplyLabel={onApplyLabel}
+              onStartSelectionForLabel={onStartSelectionForLabel}
             />
           ))}
         </SortableContext>

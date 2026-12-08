@@ -1,3 +1,19 @@
+## Nhấn 2 lần label để chọn hàng loạt note + nút Done — 2026-12-08
+
+- **Yêu cầu (chủ sở hữu)**: "nhấn 2 lần vào một label sẽ hiện select chọn hàng loạt note, nhấn chữ done ở góc phải hay ở đâu đó hoàn tất."
+
+- **Sửa** (giữ toàn bộ hạ tầng bulk-label đã có: selectionStore, endpoint backend, NoteCard checkbox, batch bar — chỉ đổi trigger + nút hoàn tất):
+  - `selectionStore.ts`: thêm `targetLabel` vào snapshot; `startForLabel(label)` (đặt `selecting:true` + `targetLabel`, giữ lựa chọn khi đổi target khác, chỉ reset khi vào mới). `applyLabel()` giờ dùng `targetLabel` đã lưu (không cần caller truyền label). Bỏ `start()/toggleSelecting()` (không còn nút Select).
+  - `SidebarLabels.tsx` Row: `onStartSelectionForLabel` thay `onApplyLabel`. **Đôi-click** trên label = vào chế độ chọn cho label đó. Single-click được defer ~300ms để double-click "thắng" (đôi-click 2 lần cùng label = vào select mode, không điều hướng đi mất). Khi đang select, click label khác = đổi target (giữ lựa chọn note).
+  - `AppShell.tsx`: xóa nút Select (icon `ListChecks`) cạnh "YOUR LABELS"; chỉ truyền `onStartSelectionForLabel` khi `canBulkSelect`.
+  - `NotesPage.tsx`: batch bar hiện **pill tên label target** (chấm màu) + "N notes selected" + nút **X (hủy)** và **Done** (góc phải). Done = `selectStore.applyLabel()` (thêm label cho mọi note đã chọn, 1 request).
+  - i18n: thêm `Done` + "Tap notes to add {0} to them." (vi/zh/ja).
+  - `styles.css`: `.batch-bar-row/.batch-bar-target/.batch-bar-target-dot` + `.batch-bar-controls` căn phải.
+  - `e2e/batch-labels.spec.ts`: viết lại theo luồng đôi-click label → chọn 3 note → Done (Playwright: `click({ clickCount: 2 })`).
+
+- **E2E**: `batch-labels.spec.ts` → **PASS** (chromium, D:\dotnet). `npm run typecheck` (tsc -b) + `lint` + `build` sạch.
+- Commit + push `origin/main`.
+
 ## Di chuyển nút Select sang sidebar (gọn giao diện) — 2026-12-08
 
 - **Yêu cầu (chủ sở hữu)**: "thêm nút select (icon) cạnh label ở sidebar, thay vì để nút select chung ở trên (xóa đi). Label nào muốn thêm hàng loạt thì chọn label ở sidebar luôn."

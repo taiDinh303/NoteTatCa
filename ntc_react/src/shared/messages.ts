@@ -1515,6 +1515,12 @@ export const messages: Record<string, readonly [string, string, string]> = {
     "先点选笔记，再点选标签即可批量添加",
     "メモをタップしてラベルをタップすると、すべてに追加できます",
   ],
+  "Tap notes to add {0} to them.": [
+    "Chọn ghi chú để thêm {0} vào tất cả.",
+    "点选笔记以批量添加 {0}",
+    "タップしてメモに {0} を追加",
+  ],
+  "Done": ["Xong", "完成", "完了"],
   "{0} added to {1} notes": ["Đã thêm {0} vào {1} ghi chú", "已为 {1} 条添加 {0}", "{1} 件に {0} を追加"],
   "{0} removed from {1} notes": ["Đã gỡ {0} khỏi {1} ghi chú", "已从 {1} 条移除 {0}", "{1} 件から {0} を削除"],
   "Select {0}": ["Chọn {0}", "选择 {0}", "{0} を選択"],

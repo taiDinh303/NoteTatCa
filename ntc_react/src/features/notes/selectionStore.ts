@@ -6,15 +6,16 @@ import { errorMessage } from "../../shared/utils";
 import { t as tr } from "../../shared/i18n";
 // Shared bulk-label selection state. It lives outside any component so the
 // desktop sidebar, the mobile drawer, and the notes list all read the same
-// selection: the sidebar's "Select" toggle starts the mode, the cards toggle
-// their membership, and clicking a label in the sidebar applies it to every
-// selected note in one request.
+// selection: a double-click on a sidebar label starts the mode for that
+// label, the cards toggle their membership, and the batch bar's Done button
+// applies the target label to every selected note in one request.
 type Snapshot = {
   selecting: boolean;
   ids: ReadonlySet<string>;
+  targetLabel: Label | null;
 };
 const empty = new Set<string>();
-let snapshot: Snapshot = { selecting: false, ids: empty };
+let snapshot: Snapshot = { selecting: false, ids: empty, targetLabel: null };
 const listeners = new Set<() => void>();
 function emit(next: Partial<Snapshot>) {
   snapshot = { ...snapshot, ...next };
@@ -32,17 +33,27 @@ export const selectStore = {
   get selecting() {
     return snapshot.selecting;
   },
-  start() {
-    if (snapshot.selecting) return;
-    emit({ selecting: true, ids: empty });
+  get targetLabel(): Label | null {
+    return snapshot.targetLabel;
+  },
+  /**
+   * Double-click on a sidebar label: enter bulk-select mode scoped to that
+   * label. Tapping notes adds them to the selection; the batch bar's Done
+   * button applies the label in one request. Re-entering for the same label
+   * is a no-op; retargeting to a different label keeps the current note
+   * selection so the user can switch the applied label without losing picks.
+   */
+  startForLabel(label: Label) {
+    if (snapshot.selecting) {
+      if (snapshot.targetLabel?.id === label.id) return;
+      emit({ targetLabel: label });
+      return;
+    }
+    emit({ selecting: true, ids: empty, targetLabel: label });
   },
   exit() {
     if (!snapshot.selecting) return;
-    emit({ selecting: false, ids: empty });
-  },
-  toggleSelecting() {
-    if (snapshot.selecting) this.exit();
-    else this.start();
+    emit({ selecting: false, ids: empty, targetLabel: null });
   },
   toggle(id: string) {
     if (!snapshot.selecting) return;
@@ -52,14 +63,15 @@ export const selectStore = {
     emit({ ids: next });
   },
   /**
-   * Apply one label to every selected note in a single request. Resolves the
-   * selected notes from the list cache (they were selected from the visible
-   * list), does the optimistic update, then POSTs once. `add` is the safe,
-   * non-destructive default.
+   * Apply the target label (set by `startForLabel`) to every selected note in
+   * a single request. Resolves the selected notes from the list cache (they
+   * were selected from the visible list), does the optimistic update, then
+   * POSTs once. `add` is the safe, non-destructive default.
    */
-  async applyLabel(label: Label, add = true) {
+  async applyLabel(add = true) {
+    const label = snapshot.targetLabel;
+    if (!label || snapshot.ids.size === 0) return;
     const ids = [...snapshot.ids];
-    if (ids.length === 0) return;
     const notes = ids
       .map((id) => workspace.cachedNote(id)?.note)
       .filter((note): note is Note => Boolean(note));
@@ -75,7 +87,7 @@ export const selectStore = {
         duration: Infinity,
         action: {
           label: tr("Retry"),
-          onClick: () => void this.applyLabel(label, add),
+          onClick: () => void this.applyLabel(add),
         },
       });
     }

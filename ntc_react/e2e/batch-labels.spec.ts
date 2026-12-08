@@ -1,11 +1,9 @@
 import { test, expect } from "@playwright/test";
 
-// Bulk-label selection now lives in the sidebar: a Select toggle sits next to
-// "YOUR LABELS", cards toggle their membership, and clicking a label applies
-// it to every selected note in one request. The seeded workspace has 6 notes
-// across 3 labels, so "add a label to several notes" is a real flow we can
-// exercise end to end.
-test("select several notes in the sidebar and add one label to all of them at once", async ({ page, request }) => {
+// Double-click a label in the sidebar to enter bulk-select mode for that
+// label. Tap notes to select them; press Done in the batch bar to apply
+// the label to every selected note in a single request.
+test("double-click a label, select notes, press Done to add it to all at once", async ({ page, request }) => {
   await request.post("http://127.0.0.1:5199/__fixture/reset");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/login");
@@ -14,8 +12,13 @@ test("select several notes in the sidebar and add one label to all of them at on
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.locator(".note-card").first()).toBeVisible();
 
-  // Enter bulk-select mode from the Select toggle beside "YOUR LABELS".
-  await page.getByRole("button", { name: "Select", exact: true }).click();
+  // Double-click the "Work" label in the sidebar to enter select mode.
+  await page
+    .getByRole("navigation", { name: "Labels", exact: true })
+    .getByRole("link", { name: "Work", exact: true })
+    .click({ clickCount: 2 });
+
+  // Cards are now in select mode.
   const cards = page.locator(".note-card");
   await expect(cards.first()).toHaveClass(/selectable/);
 
@@ -25,21 +28,19 @@ test("select several notes in the sidebar and add one label to all of them at on
   await cards.nth(2).click();
   await expect(cards.nth(0)).toHaveClass(/selected/);
 
-  // The sticky bar reports the running count.
+  // The batch bar shows the target label pill and running count.
   const bar = page.getByRole("region", { name: "Apply label to selected notes" });
-  await expect(bar.getByText("3 notes selected", { exact: true })).toBeVisible();
+  await expect(bar).toContainText("3 notes selected");
+  await expect(bar.locator(".batch-bar-target")).toContainText("Work");
 
-  // Clicking a label in the sidebar applies it to the whole selection.
-  await page.getByRole("navigation", { name: "Labels", exact: true })
-    .getByRole("link", { name: "Work", exact: true })
-    .click();
+  // Press Done to apply the label in one request.
+  await bar.getByRole("button", { name: "Done", exact: true }).click();
 
   // Success toast names the label and the notes it touched.
   const toast = page.locator('[data-sonner-toast][data-type="success"]');
   await expect(toast).toContainText(/Work added to \d+ notes/);
 
-  // Bulk-select mode auto-exits after applying; the toggle reverts to off.
-  await expect(page.getByRole("button", { name: "Select", exact: true })).toBeVisible();
+  // Bulk-select mode auto-exits after applying; the batch bar disappears.
   await expect(bar).toHaveCount(0);
   await expect(toast).toHaveCount(0);
 });

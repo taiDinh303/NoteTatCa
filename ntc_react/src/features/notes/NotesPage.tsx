@@ -35,6 +35,7 @@ import {
   RotateCcw,
   Search,
   Trash2,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { Note, NoteFilter } from "../../domain/models";
@@ -113,7 +114,7 @@ export default function NotesPage({
   // Bulk-label selection (shared with the sidebar): card clicks toggle a
   // selection instead of opening the note, and a sidebar label applies to
   // every selected note in one request.
-  const { selecting, ids: selectedIds } = useSelection();
+  const { selecting, ids: selectedIds, targetLabel } = useSelection();
   const exitSelection = useCallback(() => selectStore.exit(), []);
   const order = useSyncExternalStore(
     workspace.order.subscribe,
@@ -467,14 +468,38 @@ export default function NotesPage({
           role="region"
           aria-label={tr("Apply label to selected notes")}
         >
-          <span className="batch-bar-count">
-            {selectedIds.size > 0
-              ? tr("{0} notes selected", selectedIds.size)
-              : tr("Tap notes, then pick a label to add it to them all.")}
-          </span>
-          <Button variant="ghost" onClick={exitSelection}>
-            {tr("Cancel")}
-          </Button>
+          <div className="batch-bar-row">
+            {targetLabel ? (
+              <span className="batch-bar-target" aria-hidden="true">
+                <span
+                  className="batch-bar-target-dot"
+                  style={{ background: targetLabel.color ?? undefined }}
+                />
+                {targetLabel.name}
+              </span>
+            ) : null}
+            <span className="batch-bar-count">
+              {selectedIds.size > 0
+                ? tr("{0} notes selected", selectedIds.size)
+                : targetLabel
+                  ? tr("Tap notes to add {0} to them.", targetLabel.name)
+                  : tr("Tap notes, then pick a label to add it to them all.")}
+            </span>
+          </div>
+          <div className="batch-bar-controls">
+            <IconButton
+              icon={X}
+              label={tr("Cancel")}
+              onClick={exitSelection}
+            />
+            <Button
+              variant="primary"
+              disabled={selectedIds.size === 0 || !targetLabel}
+              onClick={() => void selectStore.applyLabel()}
+            >
+              {tr("Done")}
+            </Button>
+          </div>
         </div>
       ) : null}
       {editor || selected ? (
