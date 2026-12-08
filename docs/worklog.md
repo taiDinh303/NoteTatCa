@@ -1,3 +1,18 @@
+## Di chuyển nút Select sang sidebar (gọn giao diện) — 2026-12-08
+
+- **Yêu cầu (chủ sở hữu)**: "thêm nút select (icon) cạnh label ở sidebar, thay vì để nút select chung ở trên (xóa đi). Label nào muốn thêm hàng loạt thì chọn label ở sidebar luôn."
+
+- **Sửa**:
+  - Xóa nút "Select" trên toolbar (NotesPage) + bỏ picker/Add/Remove trong batch bar (trùng lặp).
+  - Tạo `features/notes/selectionStore.ts` — state chọn chung (sidebar + notes list dùng cùng): `toggleSelecting/toggle/exit` + `applyLabel(label, add)` (resolve note đã chọn từ cache → 1 POST → toast → tự thoát).
+  - `AppShell` sidebar (desktop + drawer mobile): cạnh tiêu đề "YOUR LABELS" thêm **Select (icon `ListChecks`)** — chỉ hiện ở route có grid note (không trash/admin/settings). Bấm = bật/tắt chế độ chọn.
+  - `SidebarLabels`: khi đang chọn, **click 1 label = gán label đó cho toàn bộ note đã chọn** (thay vì điều hướng) — an toàn (add). `onApplyLabel` = `selectStore.applyLabel`.
+  - Batch bar đáy còn lại = đếm "N notes selected" + Cancel (hint khi chưa chọn note). `i18n`: thêm "Tap notes, then pick a label to add it to them all.".
+  - `styles.css`: restructure `.labels-heading` (div + nút manage + Select icon) giữ đúng style cũ.
+
+- **E2E**: cập nhật `e2e/batch-labels.spec.ts` (chọn 3 note qua sidebar → click label "Work" → toast "Work added to N notes" → tự thoát) → **PASS** (chromium, D:\dotnet).
+- `npm run typecheck` + `lint` + `build` sạch.
+
 ## Chọn label cho nhiều note cùng lúc (bulk label) — full-stack — 2026-12-08
 
 - **Yêu cầu (chủ sở hữu)**: "chọn 1 label cho hàng loạt note, không muốn thêm từng cái vì lâu/chậm. Làm cách tốt nhất + thuận lợi lâu dài, được can thiệp backend. Push lên để test."

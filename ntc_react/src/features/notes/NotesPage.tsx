@@ -67,6 +67,7 @@ import NoteEditor from "../editor/NoteEditorLoader";
 import { NoteSurfaceHost } from "../editor/NoteSurfaceHost";
 import type { NoteOpenAction } from "../editor/NoteEditor";
 import { NoteCard } from "./NoteCard";
+import { selectStore, useSelection } from "./selectionStore";
 export default function NotesPage({
   trash = false,
   reminderView = false,
@@ -109,26 +110,11 @@ export default function NotesPage({
     action: "delete";
   }>();
   const [pending, setPending] = useState<string>();
-  // Bulk-label selection: opt-in mode where card clicks toggle a selection
-  // instead of opening the note, so one label can be applied to many notes
-  // with a single request.
-  const [selecting, setSelecting] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
-  const [batchBusy, setBatchBusy] = useState(false);
-  const toggleSelect = useCallback((id: string) => {
-    setSelectedIds((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
-  const exitSelection = useCallback(() => {
-    setSelecting(false);
-    setSelectedIds(new Set());
-  }, []);
+  // Bulk-label selection (shared with the sidebar): card clicks toggle a
+  // selection instead of opening the note, and a sidebar label applies to
+  // every selected note in one request.
+  const { selecting, ids: selectedIds } = useSelection();
+  const exitSelection = useCallback(() => selectStore.exit(), []);
   const order = useSyncExternalStore(
     workspace.order.subscribe,
     workspace.order.getSnapshot,
@@ -161,10 +147,6 @@ export default function NotesPage({
     });
   }, [query.data, order]);
   const sortableIds = useMemo(() => all.map(note => note.id), [all]);
-  const selectedNotes = useMemo(() => {
-    if (trash || selectedIds.size === 0) return [];
-    return all.filter((note) => selectedIds.has(note.id) && !note.deletedTime);
-  }, [trash, selectedIds, all]);
   const openNote = useCallback((id: string) => {
     if (trash) navigate(`/trash?note=${id}`);
     setEditor({ id });
@@ -243,39 +225,6 @@ export default function NotesPage({
     },
     [],
   );
-  // Apply a chosen label to every selected note in one request.
-  const allLabelItems = useMemo(
-    () => labels.data?.pages.flatMap((page) => page.items) ?? [],
-    [labels.data],
-  );
-  const [batchLabelId, setBatchLabelId] = useState<string>("");
-  async function applyBatch(add: boolean) {
-    if (!batchLabelId || selectedNotes.length === 0) return;
-    const label =
-      allLabelItems.find((l) => l.id === batchLabelId) ??
-      selectedNotes[0]?.tags.find((t) => t.id === batchLabelId);
-    if (!label) return;
-    setBatchBusy(true);
-    try {
-      const count = await workspace.applyLabelBatch(selectedNotes, label, add);
-      toast.success(
-        tr(
-          add ? "{0} added to {1} notes" : "{0} removed from {1} notes",
-          label.name,
-          count,
-        ),
-        { duration: 4000 },
-      );
-      exitSelection();
-    } catch (error) {
-      toast.error(errorMessage(error), {
-        duration: Infinity,
-        action: { label: tr("Retry"), onClick: () => void applyBatch(add) },
-      });
-    } finally {
-      setBatchBusy(false);
-    }
-  }
   function reorder(group: Note[], from: number, to: number) {
     if (from === to || to < 0 || to >= group.length) return;
     workspace.reorder(group, from, to);
@@ -353,7 +302,7 @@ export default function NotesPage({
                 onAction={act}
                 selectable={selecting && !trash}
                 selected={selectedIds.has(note.id)}
-                onToggleSelect={toggleSelect}
+                onToggleSelect={selectStore.toggle}
               />
             );
           })}
@@ -400,17 +349,6 @@ export default function NotesPage({
             </span>
             <span>{tr("New")}</span>
           </button>
-        ) : null}
-        {!trash && all.length > 1 ? (
-          <Button
-            variant="secondary"
-            className="batch-select-toggle"
-            onClick={() =>
-              selecting ? exitSelection() : setSelecting(true)
-            }
-          >
-            {selecting ? tr("Cancel selection") : tr("Select")}
-          </Button>
         ) : null}
         <div className="row-actions">
           {<div
@@ -523,51 +461,20 @@ export default function NotesPage({
           </span>
         </div>
       ) : null}
-      {selecting && selectedIds.size > 0 && !trash ? (
-        <div className="batch-bar" role="region" aria-label={tr("Apply label to selected notes")}>
+      {selecting && !trash ? (
+        <div
+          className="batch-bar"
+          role="region"
+          aria-label={tr("Apply label to selected notes")}
+        >
           <span className="batch-bar-count">
-            {tr("{0} notes selected", selectedIds.size)}
+            {selectedIds.size > 0
+              ? tr("{0} notes selected", selectedIds.size)
+              : tr("Tap notes, then pick a label to add it to them all.")}
           </span>
-          <div className="batch-bar-controls">
-            <label className="batch-label-field">
-              <span className="batch-label-label">{tr("Label")}</span>
-              <select
-                value={batchLabelId}
-                onChange={(event) => setBatchLabelId(event.target.value)}
-                aria-label={tr("Choose label")}
-                disabled={allLabelItems.length === 0}
-              >
-                <option value="">
-                  {allLabelItems.length
-                    ? tr("Choose a label")
-                    : tr("No labels yet")}
-                </option>
-                {allLabelItems.map((label) => (
-                  <option key={label.id} value={label.id}>
-                    {label.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Button
-              busy={batchBusy}
-              disabled={!batchLabelId}
-              onClick={() => void applyBatch(true)}
-            >
-              {tr("Add label")}
-            </Button>
-            <Button
-              variant="secondary"
-              busy={batchBusy}
-              disabled={!batchLabelId}
-              onClick={() => void applyBatch(false)}
-            >
-              {tr("Remove label")}
-            </Button>
-            <Button variant="ghost" onClick={exitSelection}>
-              {tr("Cancel")}
-            </Button>
-          </div>
+          <Button variant="ghost" onClick={exitSelection}>
+            {tr("Cancel")}
+          </Button>
         </div>
       ) : null}
       {editor || selected ? (

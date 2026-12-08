@@ -1,4 +1,4 @@
-import { announcementMessages } from "./announcementMessages";
+﻿import { announcementMessages } from "./announcementMessages";
 // English source keys; values are Vietnamese, Chinese and Japanese.
 import {hiddenMessages} from "./hiddenMessages";
 import { adminDeliveryMessages } from "./adminDeliveryMessages";
@@ -1510,6 +1510,11 @@ export const messages: Record<string, readonly [string, string, string]> = {
   "Apply label to selected notes": ["Gán nhãn cho các ghi chú đã chọn", "为所选笔记添加标签", "選択中のメモにラベルを適用"],
   "Choose a label": ["Chọn nhãn", "选择标签", "ラベルを選択"],
   "No labels yet": ["Chưa có nhãn", "暂无标签", "まだラベルがありません"],
+  "Tap notes, then pick a label to add it to them all.": [
+    "Chọn ghi chú rồi bấm nhãn để thêm cho tất cả.",
+    "先点选笔记，再点选标签即可批量添加",
+    "メモをタップしてラベルをタップすると、すべてに追加できます",
+  ],
   "{0} added to {1} notes": ["Đã thêm {0} vào {1} ghi chú", "已为 {1} 条添加 {0}", "{1} 件に {0} を追加"],
   "{0} removed from {1} notes": ["Đã gỡ {0} khỏi {1} ghi chú", "已从 {1} 条移除 {0}", "{1} 件から {0} を削除"],
   "Select {0}": ["Chọn {0}", "选择 {0}", "{0} を選択"],

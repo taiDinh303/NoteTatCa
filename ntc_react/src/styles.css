@@ -4810,15 +4810,49 @@ html:has(.customer-shell) { scrollbar-gutter: auto; }
   background: transparent;
   border: 0;
   text-align: left;
-  cursor: pointer;
   border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
-.labels-heading:hover {
+.labels-heading-manage {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  font-weight: inherit;
+  cursor: pointer;
+  text-align: left;
+  overflow: hidden;
+}
+.labels-heading-manage > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.labels-heading-selectable .icon-button {
+  width: 25px;
+  height: 25px;
+  flex-shrink: 0;
+}
+.labels-heading:hover .labels-heading-manage {
   color: var(--text);
 }
-.labels-heading:focus-visible {
+.labels-heading-manage:focus-visible,
+.labels-heading .icon-button:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: -3px;
+  border-radius: 7px;
 }
 /* View/Edit replace their content within the same note session. Replaying a
    fade on each mode switch flashes both the note and the whole workspace. */

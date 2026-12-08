@@ -41,6 +41,7 @@ import {
   CalendarDays,
   FileText,
   LifeBuoy,
+  ListChecks,
   Menu,
   Moon,
   Search,
@@ -53,6 +54,7 @@ import {
 } from "lucide-react";
 import { inbox, workspace } from "./runtime";
 import { useAuth, useLabels, useNotes } from "../shared/hooks";
+import { selectStore, useSelection } from "../features/notes/selectionStore";
 import { IconButton, Logo, Modal, Spinner } from "../shared/ui";
 import { SessionExpiredDialog, ShellAccountMenu } from "./ShellControls";
 import { GuestBanner } from "./GuestControls";
@@ -89,6 +91,11 @@ const Sidebar = memo(function Sidebar({
   const remindersCount = remindersQuery.data?.pages[0]?.totalItems;
   const { pathname } = useLocation();
   const allLabels = query.data?.pages.flatMap((p) => p.items) ?? [];
+  const { selecting } = useSelection();
+  // The bulk-select toggle + apply-on-label-click only make sense where the
+  // selectable note cards actually render (the notes grid / label / reminders
+  // views, not trash where cards are not selectable).
+  const onNotesRoute = !/^\/(trash|admin|settings)/.test(pathname);
   return (
     <>
       <nav className="primary-nav" aria-label={tr("Workspace")}>
@@ -120,19 +127,37 @@ const Sidebar = memo(function Sidebar({
           ) : null}
         </NavLink>
       </nav>
-      <button
-        className="sidebar-section-heading labels-heading"
-        type="button"
-        aria-label={tr("Manage labels")}
-        onClick={() => {
-          onLabels();
-          onNavigate();
-        }}
+      <div
+        className={`sidebar-section-heading labels-heading${
+          onNotesRoute && allLabels.length ? " labels-heading-selectable" : ""
+        }`}
       >
-        <span>{tr("YOUR LABELS")}</span>
-        <Tag size={14} />
-      </button>
-      <SidebarLabels labels={allLabels} onNavigate={onNavigate}>
+        <button
+          className="labels-heading-manage"
+          type="button"
+          aria-label={tr("Manage labels")}
+          onClick={() => {
+            onLabels();
+            onNavigate();
+          }}
+        >
+          <span>{tr("YOUR LABELS")}</span>
+          <Tag size={14} />
+        </button>
+        {onNotesRoute && !guestMode && allLabels.length ? (
+          <IconButton
+            icon={ListChecks}
+            label={tr("Select")}
+            active={selecting}
+            onClick={() => selectStore.toggleSelecting()}
+          />
+        ) : null}
+      </div>
+      <SidebarLabels
+        labels={allLabels}
+        onNavigate={onNavigate}
+        onApplyLabel={(label) => void selectStore.applyLabel(label)}
+      >
         {allLabels.length === 0 ? (
           <p className="sidebar-hint">
             {tr("A place for every kind of idea.")}

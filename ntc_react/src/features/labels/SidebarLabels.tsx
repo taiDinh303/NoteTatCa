@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import type { Label } from "../../domain/models";
 import { useAuth } from "../../shared/hooks";
 import { t as tr, useLanguage } from "../../shared/i18n";
+import { useSelection } from "../notes/selectionStore";
 import "./SidebarLabels.css";
 
 const changed = "ntc-label-order-changed";
@@ -64,12 +65,14 @@ function Row({
   clickGuardRef,
   labelPath,
   manualActive,
+  onApplyLabel,
 }: {
   label: Label;
   onNavigate: () => void;
   clickGuardRef: React.RefObject<number>;
   labelPath: (label: Label) => string;
   manualActive?: (label: Label) => boolean;
+  onApplyLabel?: (label: Label) => void;
 }) {
   const {
     setNodeRef,
@@ -89,9 +92,17 @@ function Row({
       <span>{label.name}</span>
     </>
   );
+  const { selecting } = useSelection();
   const guardClick = (event: React.MouseEvent) => {
     if (performance.now() < clickGuardRef.current) {
       event.preventDefault();
+      return;
+    }
+    // In bulk-select mode a label click applies it to every selected note
+    // instead of navigating to the filtered view.
+    if (selecting) {
+      event.preventDefault();
+      onApplyLabel?.(label);
       return;
     }
     onNavigate();
@@ -148,12 +159,14 @@ export function SidebarLabels({
   onNavigate,
   labelPath = (label: Label) => `/labels/${label.id}`,
   manualActive,
+  onApplyLabel,
 }: {
   labels: Label[];
   children?: React.ReactNode;
   onNavigate: () => void;
   labelPath?: (label: Label) => string;
   manualActive?: (label: Label) => boolean;
+  onApplyLabel?: (label: Label) => void;
 }) {
   useLanguage();
   const auth = useAuth();
@@ -225,6 +238,7 @@ export function SidebarLabels({
               clickGuardRef={clickGuardRef}
               labelPath={labelPath}
               manualActive={manualActive}
+              onApplyLabel={onApplyLabel}
             />
           ))}
         </SortableContext>
