@@ -69,11 +69,11 @@ public sealed class HiddenNotesTests {
   var label=await ApiFactory.Data(await owner.PostAsJsonAsync("/api/v1/tags",new{name="Email"}));var tag=label.GetProperty("id").GetGuid();
   // 1) hidden note carrying the label.
   var hidden=await ApiFactory.Note(owner,"Hidden with label");
-  await ApiFactory.Data(await owner.PutAsJsonAsync($"/api/v1/notes/{hidden.GetProperty("id").GetGuid()}/tags/{tag}",null));
+  await ApiFactory.Data(await owner.PutAsJsonAsync<object?>($"/api/v1/notes/{hidden.GetProperty("id").GetGuid()}/tags/{tag}",null));
   await ApiFactory.Data(await owner.PatchAsJsonAsync($"/api/v1/hidden-notes/{hidden.GetProperty("id").GetGuid()}/visibility",new{hidden=true,version=hidden.GetProperty("version").GetGuid()}));
   // 2) visible note carrying the same label — must not appear in the hidden tag list.
   var plain=await ApiFactory.Note(owner,"Visible with label");
-  await ApiFactory.Data(await owner.PutAsJsonAsync($"/api/v1/notes/{plain.GetProperty("id").GetGuid()}/tags/{tag}",null));
+  await ApiFactory.Data(await owner.PutAsJsonAsync<object?>($"/api/v1/notes/{plain.GetProperty("id").GetGuid()}/tags/{tag}",null));
   var tagged=await ApiFactory.Data(await owner.GetAsync($"/api/v1/hidden-notes?tagId={tag}"));
   var taggedIds=tagged.GetProperty("items").EnumerateArray().Select(x=>x.GetProperty("id").ToString()).ToList();
   Assert.Contains(hidden.GetProperty("id").ToString(),taggedIds);

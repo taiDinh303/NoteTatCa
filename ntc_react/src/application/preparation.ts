@@ -42,6 +42,19 @@ export interface PreparationSnapshot {
 }
 export const WORKSPACE_STALE_TIME = 5 * 60_000;
 
+// The exact checklist the entrance card shows. Kept here (single source of
+// truth) so the UI can render the full list from the first frame — each row
+// just reports its live status (default "waiting") — instead of the list
+// popping in as prepare() runs. That keeps the loading card a constant height
+// so it never jumps up/down between the chunk-load and data-gate phases.
+export function preparationResources(
+  session?: Pick<import("../domain/models").Session, "roles">,
+): PreparationResource[] {
+  return isAdministrator(session)
+    ? ["me", "admin-stats"]
+    : ["notes", "trash", "labels", "reminders", "inbox", "unread", "me"];
+}
+
 export class WorkspacePreparation {
   private snapshot: PreparationSnapshot = {
     status: "idle",
@@ -215,20 +228,9 @@ export class WorkspacePreparation {
       identity,
       status: "loading",
       completed: 0,
-      total: isAdministrator(session) ? 2 : 7,
+      total: preparationResources(session).length,
       pages: 0,
-      tasks: (isAdministrator(session)
-        ? (["me", "admin-stats"] as const)
-        : ([
-            "notes",
-            "trash",
-            "labels",
-            "reminders",
-            "inbox",
-            "unread",
-            "me",
-          ] as const)
-      ).map((resource) => ({ resource, status: "waiting" })),
+      tasks: preparationResources(session).map((resource) => ({ resource, status: "waiting" })),
       error: undefined,
     });
     this.flight = (async () => {

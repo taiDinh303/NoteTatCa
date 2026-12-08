@@ -290,6 +290,10 @@ export function Modal({
   onEscapeKeyDown,
   style,
   contentRef,
+  // A navigation drawer should not lock background scroll, aria-hide the
+  // document or trap focus: on a phone those force a full reflow of the
+  // page behind it. Keep real dialogs modal.
+  modal = true,
 }: {
   open: boolean;
   onClose: () => void;
@@ -304,17 +308,31 @@ export function Modal({
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
   style?: CSSProperties;
   contentRef?: Ref<HTMLDivElement>;
+  modal?: boolean;
 }) {
   useLanguage();
   return (
     <Dialog.Root
       open={open}
+      modal={modal}
       onOpenChange={(value) => {
         if (!value) onClose();
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="modal-overlay" />
+        {modal ? (
+          <Dialog.Overlay className="modal-overlay" />
+        ) : (
+          // Radix drops the overlay element in non-modal mode, so render a
+          // plain scrim ourselves to keep the drawer's tint + the owner's
+          // .modal-overlay contract (backdrop-filter:none, overlay in/out
+          // keyframes) intact without the modal body scroll-lock/reflow.
+          <div
+            className="modal-overlay"
+            data-state={open ? "open" : "closed"}
+            aria-hidden="true"
+          />
+        )}
         <Dialog.Content
           ref={contentRef}
           className={`modal ${wide ? "wide" : ""} ${className}`}

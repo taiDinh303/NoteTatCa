@@ -28,6 +28,7 @@ import type {
   PreparationResource,
   PreparationTask,
 } from "../application/preparation";
+import { preparationResources } from "../application/preparation";
 
 // Minimum time the entrance screen stays up so the 0→100% sweep visibly
 // completes. If the data is slower than this, the screen simply waits for it.
@@ -196,15 +197,68 @@ function EntryProgress({ label }: { label: string }) {
   );
 }
 
-// Main workspace entry (F5 / first load): the amber card with a 0→100% sweep
-// that always completes before the list appears. Kept separate from the bare
-// PageLoader so the main entry never flashes a bare circle; sub-pages still
-// use the spinner-only PageLoader.
+// The single workspace-entrance card: a live progress summary + the shared
+// 0→100% sweep + the preparing-tasks list + pages count, all reading the
+// preparation snapshot. Every entry phase (Suspense chunk-load, auth restore,
+// and the data gate) renders THIS ONE card, so F5 / first-load never bounces
+// between a short and a detailed design, and the tasks area is height-reserved
+// so the card does not grow as tasks load in.
+function PreparationDetail() {
+  useLanguage();
+  const state = useAuth();
+  const snapshot = useSyncExternalStore(
+    preparation.subscribe,
+    preparation.getSnapshot,
+  );
+  // Always show the full checklist so the card keeps one stable height across
+  // every entry phase. Each row reports its live status (default "waiting"),
+  // so the list is never blank-then-growing — it only changes status in place.
+  const displayTasks = preparationResources(state.session).map((resource) => ({
+    resource,
+    status:
+      snapshot.tasks.find((task) => task.resource === resource)?.status ??
+      "waiting",
+  }));
+  const percent = snapshot.total
+    ? Math.round((snapshot.completed / snapshot.total) * 100)
+    : 0;
+  return (
+    <>
+      <div className="startup-progress-summary">
+        <span role="status">
+          {snapshot.total
+            ? tr(
+                "{0} of {1} collections ready",
+                snapshot.completed,
+                snapshot.total,
+              )
+            : tr("Opening your workspace…")}
+        </span>
+        {snapshot.total ? <strong>{percent}%</strong> : null}
+      </div>
+      <EntryProgress label={tr("Workspace loading")} />
+      <div className="startup-tasks-region">
+        <PreparationTasks tasks={displayTasks} />
+        {/* Always present (empty before any page loads) so the card's height
+            is constant and it never shifts up/down as pages start arriving. */}
+        <small className="startup-pages">
+          {snapshot.pages ? (
+            <>
+              {snapshot.pages}
+              {" "}{tr("pages loaded")}
+            </>
+          ) : null}
+        </small>
+      </div>
+    </>
+  );
+}
+
 export function PreparingScreen() {
   useLanguage();
   return (
     <StartupScreen title={tr("Preparing your workspace")}>
-      <EntryProgress label={tr("Workspace loading")} />
+      <PreparationDetail />
     </StartupScreen>
   );
 }
@@ -367,40 +421,14 @@ export function WorkspaceReady({ children }: { children: ReactNode }) {
           </div>
         </>
       ) : (
-        <>
-          <div className="startup-progress-summary">
-            <span role="status">
-              {snapshot.total
-                ? tr(
-                    "{0} of {1} collections ready",
-                    snapshot.completed,
-                    snapshot.total,
-                  )
-                : tr("Opening your workspace…")}
-            </span>
-            {snapshot.total ? (
-              <strong>
-                {Math.round((snapshot.completed / snapshot.total) * 100)}%
-              </strong>
-            ) : null}
-          </div>
-          {/* Same continuous 0→100% sweep as PreparingScreen (shared clock),
-              so the handoff never resets the bar; it reaches 100% right before
-              entry and the collection count above stays honest on slow loads. */}
-          <EntryProgress label={tr("Workspace loading")} />
-        </>
+        <PreparationDetail />
       )}
-      {snapshot.tasks.length ? (
-        <PreparationTasks tasks={snapshot.tasks} />
-      ) : null}
-      {!administrator && !modulesReady && !moduleError ? (
-        <p role="status">{tr("Preparing note tools…")}</p>
-      ) : null}
-      {snapshot.pages ? (
-        <small>
-          {snapshot.pages}
-          {" "}{tr("pages loaded")}
-        </small>
+      {!administrator && !moduleError ? (
+        // Reserved-height slot so the transient "Preparing note tools…" line
+        // never grows or collapses the card when the modules finish loading.
+        <p className="startup-modules-hint" role="status">
+          {modulesReady ? null : tr("Preparing note tools…")}
+        </p>
       ) : null}
     </StartupScreen>
   );

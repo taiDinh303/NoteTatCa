@@ -4434,10 +4434,34 @@ td {
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
+/* The preparing-tasks checklist is always fully rendered (each row just
+   reports its live status), so the card's height is constant across every
+   entry phase. Only the "N pages loaded" line is conditional, so it sits in
+   a reserved-height slot: the card does not grow or shift when pages start
+   loading, so it never jumps up and down. */
+.startup-tasks-region {
+  display: flex;
+  flex-direction: column;
+}
+.startup-tasks-region > .startup-tasks {
+  margin-top: 18px;
+}
+.startup-tasks-region > .startup-pages {
+  min-height: 20px;
+  display: block;
+  margin: 10px auto 0;
+  color: var(--muted);
+}
+/* Transient "Preparing note tools…" line stays in a constant-height slot so
+   finishing the module preloads never collapses the card. */
+.startup-modules-hint {
+  min-height: 22px;
+  margin: 12px 0 0;
+}
 .startup-tasks {
   list-style: none;
   padding: 0;
-  margin: 18px 0 0;
+  margin: 0;
   text-align: left;
 }
 .startup-tasks li {

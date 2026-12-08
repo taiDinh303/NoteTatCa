@@ -26,6 +26,28 @@
   padding-top: 12px;
 }
 
+/* Label-area scrollbars: hidden by default, revealed on hover (PC only).
+   Uses a transparent thumb so the gutter is preserved (no layout shift when
+   the thumb appears). Mobile browsers don't render desktop scrollbars. */
+@media (hover: hover) and (pointer: fine) {
+  .customer-shell > .sidebar > .label-nav,
+  .workspace-drawer > .label-nav {
+    scrollbar-color: transparent transparent;
+  }
+  .customer-shell > .sidebar:hover > .label-nav,
+  .workspace-drawer:hover > .label-nav {
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
+  .customer-shell > .sidebar > .label-nav::-webkit-scrollbar-thumb,
+  .workspace-drawer > .label-nav::-webkit-scrollbar-thumb {
+    background: transparent;
+  }
+  .customer-shell > .sidebar:hover > .label-nav::-webkit-scrollbar-thumb,
+  .workspace-drawer:hover > .label-nav::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+  }
+}
+
 /* Keep navigation labels readable at laptop window widths. */
 .customer-shell > .sidebar .primary-nav a,
 .customer-shell > .sidebar .settings-link {

@@ -12,6 +12,8 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using NTC.Contract.Repositories.Entities;
 using NTC.Contract.Services.Interface;
 using NTC.Core.Base;
@@ -72,6 +74,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        // Test hosts run inside a sandbox whose Windows EventLog RPC server is
+        // unavailable. The default WindowsEventLog provider would throw on the
+        // first LogError (Win32 1722) and kill the whole fixture process, so
+        // clear all OS log providers for the synthetic test host. Underlying
+        // HTTP failures still surface via ApiFactory.Data's status assertions.
+        builder.ConfigureLogging((_, logging) => logging.ClearProviders());
         builder.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Jwtsettings:Key"] = "synthetic-tests-signing-key-with-at-least-32-bytes",

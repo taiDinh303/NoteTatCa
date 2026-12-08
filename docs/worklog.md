@@ -1,3 +1,61 @@
+## F5 / vào trang: giữ MỖI design loading duy nhất (card "collections ready"), không nhảy lên xuống (frontend) — 2026-12-07
+
+- **Yêu cầu (chủ sở hữu)**: "loading F5 / vào trang chỉ giữ lại mỗi hình 2 (card chi tiết 'collections ready' + tasks); không muốn nó nhảy hình 1 -> hình 2 -> hình 1 -> màn hình chính, không nhảy lên xuống / thay đổi nhiều."
+
+- **Chẩn đoán**: F5 chạy qua 2 card design khác nhau — `PreparingScreen` (card ngắn: mark + title + thanh amber, không có summary/tasks) show khi chunk/auth load, rồi `WorkspaceReady` (card chi tiết: "N of M collections ready" + % + thanh + task list + "N pages loaded"). 2 design khác nhau + card **lớn dần** khi task list hiện -> "nhảy lên xuống".
+
+- **Sửa**:
+  - `app/Startup.tsx`: thêm `PreparationDetail()` — render **1 card duy nhất** (summary + thanh + checklist + pages) đọc `preparation` snapshot live. Cả `PreparingScreen` (Suspense fallback + auth) lẫn `WorkspaceReady` (data gate) giờ dùng **cùng card đó** -> không còn đổi design giữa các pha.
+  - Checklist luôn render **đủ 7 hàng** (trạng thái live, mặc định "waiting") thay vì hiện dần -> card **chiều cao không đổi**.
+  - `application/preparation.ts`: xuất `preparationResources(session)` (nguồn duy nhất cho danh sách task); `prepare()` dùng lại.
+  - `styles.css`: `.startup-tasks-region` + `.startup-pages` + `.startup-modules-hint` giữ **slot chiều cao cố định** -> không còn co/giãn khi "pages loaded"/"note tools" biến mất.
+
+- **E2E (D:\dotnet, chromium)**:
+  - `workspace.spec.ts:970` "keeps the optional title focused after editor workspace preparation" (test gate editor qua card mới) → **PASS**.
+  - 7 lỗi khác trong `workspace.spec.ts` (150, 348, 829, 1241, 1326, 1400, 1924) = **pre-existing** (đã verify: stash hết thay đổi startup + drawer/mascot, chỉ giữ 2 infra fix, chạy lại → vẫn fail y hệt). Ví dụ `:150` assert `toHaveAttribute("value","1")` trên progressbar nhưng element dùng `aria-valuenow` (không có attr `value`) — lỗi spec có sẵn.
+
+- `npm run typecheck` + `npm run lint` + `npm run build` sạch.
+
+## Console cleanup + label-scrollbar auto-hide (frontend) — 2026-12-07
+
+- **Yêu cầu (chủ sở hữu)**: "giải quyết mấy lỗi console; cái nào không ảnh hưởng web / thông báo đương nhiên thì bỏ qua. Hình: 2 thanh cuộn ở label — ẩn đi, chỉ hiện khi rê chuột (PC)."
+
+- **Phân loại console (theo screenshot)**:
+  - `net::ERR_CACHE_READ_FAILURE` — `bunny-directions.webp` / `bunny-reactions.webp`: **thật, ảnh hưởng web** (sprite sheet mascot bị lỗi đọc cache, mascot không render). → **Sửa**.
+  - CSP `Report-Only` (`data:` font, `accounts.google.com/gsi` script/style/frame): chỉ **report-only**, không chặn gì, đến từ widget "Sign in with Google" bên ngoài. → **Bỏ qua** (đúng như được cho phép).
+  - `Cross-Origin-Opener-Policy would block postMessage` ×2 (`client:394`): "would block" = cảnh báo chưa được enforce, cũng cùng iframe Google GSI. → **Bỏ qua**.
+
+- **Sửa (mascot cache) — `MascotPage.tsx`**:
+  - Thêm `withMascotCacheBust(source, bust)`: chỉ bẻ `?cb=` cho source HTTP (`/mascots/...`), giữ nguyên `data:` (custom/generated) vì không qua HTTP cache.
+  - Preflight `new Image()` cho 2 sheet; nếu `onerror` thì tăng `cacheBust` (max 3) → request lại với key cache mới, browser bỏ entry cache hỏng, tải lại. `MascotAnimationContext`/floors không đổi (anchor preset đọc từ JSON, không cần tải ảnh).
+
+- **Sửa (label scrollbar) — `SidebarLayout.css`**: `.label-nav` (cả desktop `.customer-shell > .sidebar` và mobile `.workspace-drawer`) dùng `scrollbar-color: transparent` mặc định, hiện `var(--scroll-thumb)` khi hover — **chỉ `@media (hover:hover) and (pointer:fine)`** (không ảnh hưởng mobile/touch). Gutter vẫn giữ (`scrollbar-gutter: stable`), không shift layout. WebKit thumb tương tự.
+
+- **E2E (D:\dotnet, chromium)**: `sidebar-scroll` (3) + `sidebar-width` (4) + `note-mascot` (2) + `mascot-artwork` + `view-mascot` (3) = **14 pass**.
+  - Pre-existing (verify trên HEAD, không do lần này): `mascot-settings` "appearance" (50 vs 53 radio — preset count tăng, spec chưa cập nhật).
+
+- `npm run typecheck` + `npm run lint` sạch.
+
+## Performance: sidebar mobile mở nhanh hơn (frontend) + E2E chạy thật bằng D:\dotnet — 2026-12-07
+
+- **Yêu cầu (chủ sở hữu)**: "cải thiện tốc độ mở sidebar trên điện thoại (chậm/hơi delay); PC thì ổn. Ngoài ra xem cái nào bị chậm (tốc độ mở note / load dữ liệu ảnh) thì cải thiện. Tui có D:\dotnet mà sao E2E chưa chạy thật?"
+
+- **Sửa (sidebar mobile — giữ, đã verify E2E)**:
+  - `shared/ui.tsx`: `Modal` thêm prop `modal?: boolean` (mặc định `true`). Khi `modal={false}`, Radix render `Dialog.Overlay` = `null` (xem `@radix-ui/react-dialog` v1.3.1 source, hàm `DialogOverlay`), nên **render một `<div class="modal-overlay">` tay** (cùng `data-state=open/closed` với `getState` của Radix, giữ `backdrop-filter:none` + keyframe `sidebar-overlay-in/out`) để giữ đúng contract `.modal-overlay` của spec `sidebar-motion`, trong khi vẫn được lợi ích non-modal: **không lock scroll body, không `aria-hidden` toàn document, không focus-trap** → hết reflow/reflow danh sách phía sau khi mở drawer (nguyên nhân delay chính trên điện thoại).
+  - `app/AppShell.tsx` (drawer customer `workspace-drawer`) + `app/AdminShell.tsx` (drawer admin): thêm `modal={false}` cho navigation drawer.
+  - Giữ nguyên: `role="dialog"`, Escape, click ngoài (`dismissOnOutside`), animation drawer 160ms, `clip-path`.
+
+- **Thử rồi BỎ (note open)**: ban đầu thêm `warmNoteData` (prefetch `GET /notes/{id}` khi chạm/hover) + sửa `NoteCard.tsx`/`loadNoteEditor.ts`. **Benchmark `instant-note` bị regression 152→267ms** (prepared frame `.note-surface-ready` bị cạnh tranh fetch nền) nên đã revert 2 file này về HEAD. Con đường note-open nhanh hiện có = `warmNoteWorkspace` (preload chunk JS editor) — giữ nguyên, không đổi. Ảnh trong note: **không tồn tại** (editor rich-text chỉ text, `<img>` bị strip khi xem) → không có "load dữ liệu ảnh" nào cần tối ưu.
+
+- **Sửa hạ tầng fixture (để chạy E2E, không đổi nghiệp vụ)**:
+  - `NTC.Tests/Integration/HiddenNotesTests.cs`: `PutAsJsonAsync(url, null)` không suy được generic → sửa `PutAsJsonAsync<object?>` (lỗi compile có sẵn, chặn build fixture).
+  - `NTC.Tests/Infrastructure/ApiFactory.cs`: test host trong sandbox không mở được EventLog Windows (Win32 1722/RPC) → `builder.ConfigureLogging((_, l) => l.ClearProviders())` cho test host; không ảnh hưởng app production.
+
+- **E2E (D:\dotnet, Playwright, chromium)**:
+  - Sidebar: `sidebar-motion` (3) + `sidebar-live-motion` (4) + `sidebar-dismiss` (2) + `sidebar-label-order` (2) + `mobile-layout` (3) → **đủ pass** (đã chạy 14/14 pass trước; lần cuối gộp `note-first-frame`/`performance-notes` cùng 17 pass).
+  - **Pre-existing (trên HEAD, không do lần này)**: `instant-note` (×2: first-paint 152ms vượt ngưỡng <150 + `.note-surface-ready` 393 không hide khi đóng) và `sidebar-counts` (×2: mock `unread-count` trả 7 nhưng UI đọc `0`). Đã verify bằng cách stash hết thay đổi frontend về HEAD rồi chạy lại → vẫn fail y hệt.
+  - `npm run typecheck` + `npm run build` sạch.
+
 ## Loading UX: F5 chạy hết animation (thanh tiến độ đầy 0→100% trước khi vào danh sách) (frontend) — 2026-12-04
 
 - **Yêu cầu (chủ sở hữu)**: từ Home mở workspace thì thanh tiến độ chạy đủ 100% rồi vào danh sách (ĐÚNG); nhưng nhấn F5 thì thanh chưa đầy (chưa tới ~một nửa) đã vào luôn → mong muốn F5 cũng **chạy hết hoạt ảnh, thanh tiến độ đầy trước khi vào**.

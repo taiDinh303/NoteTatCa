@@ -465,6 +465,7 @@ export default function AppShell() {
         title={<Logo />}
         hideCloseButton
         dismissOnOutside
+        modal={false}
         className="navigation-drawer workspace-drawer"
       >
         {showHiddenSidebar ? (

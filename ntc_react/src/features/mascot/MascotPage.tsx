@@ -93,6 +93,17 @@ const layer: CSSProperties = {
   backgroundRepeat: "no-repeat",
 };
 
+/* A corrupt local disk-cache entry surfaces as net::ERR_CACHE_READ_FAILURE,
+   which makes the mascot sprite sheets silently fail to paint. Re-requesting
+   with a cache-buster changes the cache key, so the browser skips the bad
+   entry and downloads the sheet fresh. Generated/custom sources are data: URIs
+   and never hit the HTTP cache, so they are left untouched. */
+function withMascotCacheBust(source: string, bust: number) {
+  if (!bust || source.startsWith("data:")) return source;
+  const separator = source.includes("?") ? "&" : "?";
+  return `${source}${separator}cb=${bust}`;
+}
+
 export type MascotPageProps = {
   /** The 3x3 sheet of head directions. A served path, or an imported image. */
   directions: string;
@@ -222,6 +233,31 @@ export function MascotPage(props: MascotPageProps) {
     };
   }, [shared, timersRef]);
 
+  const [cacheBust, setCacheBust] = useState(0);
+  // Preflight the two sprite sheets. A corrupt local disk cache entry reports
+  // net::ERR_CACHE_READ_FAILURE; re-requesting under a new ?cb= cache key
+  // skips the bad entry and downloads the sheet fresh.
+  useEffect(() => {
+    const isHttp = (source: string) => source.startsWith("/mascots/");
+    if (!isHttp(directions) && !isHttp(reactions)) return;
+    const ok = async (source: string) => {
+      if (!source || source.startsWith("data:")) return true;
+      return await new Promise<boolean>((resolve) => {
+        const probe = new Image();
+        probe.onload = () => resolve(true);
+        probe.onerror = () => resolve(false);
+        probe.src = withMascotCacheBust(source, cacheBust);
+      });
+    };
+    let active = true;
+    void Promise.all([ok(directions), ok(reactions)]).then((results) => {
+      if (!active || results.every(Boolean) || cacheBust >= 3) return;
+      setCacheBust((bust) => bust + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, [directions, reactions, cacheBust]);
   const boop = () => {
     timersRef.current.forEach(window.clearTimeout);
     timersRef.current.length = 0;
@@ -293,7 +329,7 @@ export function MascotPage(props: MascotPageProps) {
           style={{
             ...layer,
             ...artBox,
-            backgroundImage: `url(${directions})`,
+            backgroundImage: `url(${withMascotCacheBust(directions, cacheBust)})`,
             ...cell(directionFrame),
             transform: floors
               ? `translate(${artSize * (0.5 - (floors.directionsX?.[directionFrame] ?? 0.5))}px, ${artSize * (floors.max - floors.directions[directionFrame])}px)`
@@ -308,7 +344,7 @@ export function MascotPage(props: MascotPageProps) {
           style={{
             ...layer,
             ...artBox,
-            backgroundImage: `url(${reactions})`,
+            backgroundImage: `url(${withMascotCacheBust(reactions, cacheBust)})`,
             ...cell(REACTIONS.indexOf(reaction ?? "blink")),
             transform: floors
               ? `translate(${artSize * (0.5 - (floors.reactionsX?.[REACTIONS.indexOf(reaction ?? "blink")] ?? 0.5))}px, ${artSize * (floors.max - floors.reactions[REACTIONS.indexOf(reaction ?? "blink")])}px)`
