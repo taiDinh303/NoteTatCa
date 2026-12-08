@@ -8,14 +8,22 @@ import { t as tr } from "../../shared/i18n";
 // desktop sidebar, the mobile drawer, and the notes list all read the same
 // selection: a double-click on a sidebar label starts the mode for that
 // label, the cards toggle their membership, and the batch bar's Done button
-// applies the target label to every selected note in one request.
+// applies (adds or removes) the target label on every selected note in one
+// request. `mode` is "add" by default; switching to "remove" reverses it.
+export type LabelBatchMode = "add" | "remove";
 type Snapshot = {
   selecting: boolean;
   ids: ReadonlySet<string>;
   targetLabel: Label | null;
+  mode: LabelBatchMode;
 };
 const empty = new Set<string>();
-let snapshot: Snapshot = { selecting: false, ids: empty, targetLabel: null };
+let snapshot: Snapshot = {
+  selecting: false,
+  ids: empty,
+  targetLabel: null,
+  mode: "add",
+};
 const listeners = new Set<() => void>();
 function emit(next: Partial<Snapshot>) {
   snapshot = { ...snapshot, ...next };
@@ -36,6 +44,9 @@ export const selectStore = {
   get targetLabel(): Label | null {
     return snapshot.targetLabel;
   },
+  get mode(): LabelBatchMode {
+    return snapshot.mode;
+  },
   /**
    * Double-click on a sidebar label: enter bulk-select mode scoped to that
    * label. Tapping notes adds them to the selection; the batch bar's Done
@@ -49,11 +60,16 @@ export const selectStore = {
       emit({ targetLabel: label });
       return;
     }
-    emit({ selecting: true, ids: empty, targetLabel: label });
+    emit({ selecting: true, ids: empty, targetLabel: label, mode: "add" });
+  },
+  /** Switch the pending operation between adding and removing the label. */
+  setMode(mode: LabelBatchMode) {
+    if (!snapshot.selecting || snapshot.mode === mode) return;
+    emit({ mode });
   },
   exit() {
     if (!snapshot.selecting) return;
-    emit({ selecting: false, ids: empty, targetLabel: null });
+    emit({ selecting: false, ids: empty, targetLabel: null, mode: "add" });
   },
   toggle(id: string) {
     if (!snapshot.selecting) return;
@@ -66,11 +82,12 @@ export const selectStore = {
    * Apply the target label (set by `startForLabel`) to every selected note in
    * a single request. Resolves the selected notes from the list cache (they
    * were selected from the visible list), does the optimistic update, then
-   * POSTs once. `add` is the safe, non-destructive default.
+   * POSTs once. Uses the stored `mode` — "add" (safe default) or "remove".
    */
-  async applyLabel(add = true) {
+  async applyLabel() {
     const label = snapshot.targetLabel;
     if (!label || snapshot.ids.size === 0) return;
+    const add = snapshot.mode === "add";
     const ids = [...snapshot.ids];
     const notes = ids
       .map((id) => workspace.cachedNote(id)?.note)
@@ -87,7 +104,7 @@ export const selectStore = {
         duration: Infinity,
         action: {
           label: tr("Retry"),
-          onClick: () => void this.applyLabel(add),
+          onClick: () => void this.applyLabel(),
         },
       });
     }

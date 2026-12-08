@@ -1120,6 +1120,18 @@ strong {
 }
 .note-card.selected .note-card-select-box { background: var(--accent); }
 .note-card-select-box svg { filter: drop-shadow(0 1px 1px #0003); }
+/* A note that already carries the target label shows a muted check so the
+   user can see it's a no-op for "Add" — or a candidate for "Remove". */
+.note-card-select-box.has-check.already-labeled {
+  border-color: var(--muted);
+  background: var(--surface);
+  color: var(--muted);
+}
+.note-card.selected .note-card-select-box.already-labeled {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
 
 /* Sticky bulk-action bar (bottom on PC, bottom sheet on mobile). */
 .batch-bar {
@@ -1178,6 +1190,95 @@ strong {
   justify-content: flex-end;
   gap: 10px;
 }
+/* Guidance banner, pinned to the top-right of the notes area while a label
+   is being bulk-applied. It surfaces the active label, the add/remove
+   direction, and the running count without stealing the bottom bar's space. */
+.batch-guidance {
+  position: fixed;
+  top: calc(78px / var(--interface-scale));
+  right: 16px;
+  z-index: 85;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(420px, calc(calc(100vw / var(--interface-scale)) - 32px));
+  padding: 9px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px #17242c26;
+  font-size: 12px;
+}
+.batch-guidance-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px #ffffff22;
+}
+.batch-guidance-label {
+  font-weight: 700;
+  color: var(--text);
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.batch-guidance-action {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft, #4f8fe310);
+  border: 1px solid var(--border);
+  font-weight: 600;
+  color: var(--accent, #4f8fe3);
+  flex-shrink: 0;
+}
+.batch-guidance-hint {
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The target pill truncates long label names (see .batch-bar-target-name). */
+.batch-bar-target { min-width: 0; overflow: hidden; }
+.batch-bar-target-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 180px;
+}
+/* Add / Remove segmented control in the batch bar. */
+.batch-mode-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-left: auto;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--hover);
+}
+.batch-mode-option {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 12px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.batch-mode-option + .batch-mode-option {
+  border-left: 1px solid var(--border);
+}
+.batch-mode-option.active {
+  background: var(--accent);
+  color: #fff;
+}
+.batch-mode-option:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
 .batch-label-field {
   display: inline-flex;
   align-items: center;
@@ -1216,6 +1317,21 @@ strong {
   }
   .batch-bar-controls { flex-direction: column; align-items: stretch; }
   .batch-bar-controls .button { width: 100%; }
+  .batch-guidance {
+    top: 68px;
+    right: 8px;
+    left: 8px;
+    width: auto;
+    max-width: none;
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .batch-guidance-hint {
+    flex-basis: 100%;
+    order: 4;
+  }
+  .batch-mode-toggle { margin-left: 0; }
+  .batch-bar-row { flex-wrap: wrap; row-gap: 8px; }
 }
 .note-card-top {
   display: flex;

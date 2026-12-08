@@ -90,7 +90,9 @@ function Row({
   const linkContent = (
     <>
       <Hash size={17} style={{ color: label.color ?? undefined }} />
-      <span>{label.name}</span>
+      <span className="sidebar-label-name" title={label.name}>
+        {label.name}
+      </span>
     </>
   );
   const { selecting } = useSelection();

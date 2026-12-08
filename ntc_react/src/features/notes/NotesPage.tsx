@@ -114,8 +114,9 @@ export default function NotesPage({
   // Bulk-label selection (shared with the sidebar): card clicks toggle a
   // selection instead of opening the note, and a sidebar label applies to
   // every selected note in one request.
-  const { selecting, ids: selectedIds, targetLabel } = useSelection();
+  const { selecting, ids: selectedIds, targetLabel, mode } = useSelection();
   const exitSelection = useCallback(() => selectStore.exit(), []);
+  const targetLabelId = targetLabel?.id ?? null;
   const order = useSyncExternalStore(
     workspace.order.subscribe,
     workspace.order.getSnapshot,
@@ -304,6 +305,10 @@ export default function NotesPage({
                 selectable={selecting && !trash}
                 selected={selectedIds.has(note.id)}
                 onToggleSelect={selectStore.toggle}
+                alreadyLabeled={
+                  !!targetLabelId &&
+                  note.tags.some((t) => t.id === targetLabelId)
+                }
               />
             );
           })}
@@ -463,44 +468,85 @@ export default function NotesPage({
         </div>
       ) : null}
       {selecting && !trash ? (
-        <div
-          className="batch-bar"
-          role="region"
-          aria-label={tr("Apply label to selected notes")}
-        >
-          <div className="batch-bar-row">
+        <>
+          <div
+            className="batch-guidance"
+            role="status"
+            aria-live="polite"
+          >
             {targetLabel ? (
-              <span className="batch-bar-target" aria-hidden="true">
+              <>
                 <span
-                  className="batch-bar-target-dot"
+                  className="batch-guidance-dot"
                   style={{ background: targetLabel.color ?? undefined }}
                 />
-                {targetLabel.name}
-              </span>
+                <span className="batch-guidance-label">{targetLabel.name}</span>
+                <span className="batch-guidance-action">
+                  {mode === "add" ? tr("Add") : tr("Remove")}
+                </span>
+              </>
             ) : null}
-            <span className="batch-bar-count">
+            <span className="batch-guidance-hint">
               {selectedIds.size > 0
                 ? tr("{0} notes selected", selectedIds.size)
-                : targetLabel
-                  ? tr("Tap notes to add {0} to them.", targetLabel.name)
-                  : tr("Tap notes, then pick a label to add it to them all.")}
+                : tr("Tap notes, then choose Add or Remove and press Done.")}
             </span>
           </div>
-          <div className="batch-bar-controls">
-            <IconButton
-              icon={X}
-              label={tr("Cancel")}
-              onClick={exitSelection}
-            />
-            <Button
-              variant="primary"
-              disabled={selectedIds.size === 0 || !targetLabel}
-              onClick={() => void selectStore.applyLabel()}
-            >
-              {tr("Done")}
-            </Button>
+          <div
+            className="batch-bar"
+            role="region"
+            aria-label={tr("Apply label to selected notes")}
+          >
+            <div className="batch-bar-row">
+              {targetLabel ? (
+                <span className="batch-bar-target" aria-hidden="true">
+                  <span
+                    className="batch-bar-target-dot"
+                    style={{ background: targetLabel.color ?? undefined }}
+                  />
+                  <span className="batch-bar-target-name">{targetLabel.name}</span>
+                </span>
+              ) : null}
+              <span className="batch-bar-count">
+                {selectedIds.size > 0
+                  ? tr("{0} notes selected", selectedIds.size)
+                  : tr("Tap notes to add {0} to them.", targetLabel?.name ?? "")}
+              </span>
+              <div
+                className="batch-mode-toggle"
+                role="group"
+                aria-label={tr("Choose add or remove")}
+              >
+                <button
+                  type="button"
+                  className={`batch-mode-option ${mode === "add" ? "active" : ""}`}
+                  aria-pressed={mode === "add"}
+                  onClick={() => selectStore.setMode("add")}
+                >
+                  {tr("Add")}
+                </button>
+                <button
+                  type="button"
+                  className={`batch-mode-option ${mode === "remove" ? "active" : ""}`}
+                  aria-pressed={mode === "remove"}
+                  onClick={() => selectStore.setMode("remove")}
+                >
+                  {tr("Remove")}
+                </button>
+              </div>
+            </div>
+            <div className="batch-bar-controls">
+              <IconButton icon={X} label={tr("Cancel")} onClick={exitSelection} />
+              <Button
+                variant="primary"
+                disabled={selectedIds.size === 0 || !targetLabel}
+                onClick={() => void selectStore.applyLabel()}
+              >
+                {tr("Done")}
+              </Button>
+            </div>
           </div>
-        </div>
+        </>
       ) : null}
       {editor || selected ? (
         <Suspense fallback={<Spinner label={tr("Opening editor…")} />}>

@@ -6,6 +6,18 @@
 .sidebar-label-row > a {
   flex: 1;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Long label names (up to 50 chars) truncate with an ellipsis; the full name
+   is available via the native title tooltip so nothing is lost. */
+.sidebar-label-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sidebar-label-row.sorting {
   z-index: 2;

@@ -1521,6 +1521,17 @@ export const messages: Record<string, readonly [string, string, string]> = {
     "タップしてメモに {0} を追加",
   ],
   "Done": ["Xong", "完成", "完了"],
+  "Remove": ["Gỡ", "移除", "削除"],
+  "Already has this label": [
+    "Đã có nhãn này",
+    "已有此标签",
+    "このラベルは既に付いています",
+  ],
+  "Tap notes, then choose Add or Remove and press Done.": [
+    "Chọn ghi chú, chọn Thêm/Gỡ rồi bấm Xong.",
+    "点选笔记，选择添加或移除，再按完成。",
+    "メモをタップし、追加または削除を選んで完了を押してください。",
+  ],
   "{0} added to {1} notes": ["Đã thêm {0} vào {1} ghi chú", "已为 {1} 条添加 {0}", "{1} 件に {0} を追加"],
   "{0} removed from {1} notes": ["Đã gỡ {0} khỏi {1} ghi chú", "已从 {1} 条移除 {0}", "{1} 件から {0} を削除"],
   "Select {0}": ["Chọn {0}", "选择 {0}", "{0} を選択"],

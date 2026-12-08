@@ -1,3 +1,18 @@
+## Bulk-label chiều 2 chiều (thêm/gỡ) + check đã có + banner hướng dẫn góc phải — 2026-12-08
+
+- **Yêu cầu (chủ sở hữu)**: thêm chiều ngược lại (bỏ tích = gỡ label, không add), note nào đã có label hiện tích để biết/hủy, hướng dẫn + thông báo ở góc phải màn hình, và đề xuất cách xử lý label tên dài 50 ký tự.
+
+- **Sửa** (giữ hạ tầng bulk-label; thêm hướng add/remove + indicator):
+  - `selectionStore.ts`: thêm `mode: "add" | "remove"` (mặc định add) + `setMode()`; `applyLabel()` dùng mode đã lưu → 1 request add hoặc remove. `startForLabel` reset về add; retarget giữ mode.
+  - `NoteCard.tsx`: prop `alreadyLabeled` — box góc phải hiện check màu *muted* khi note đã có target label (chưa tick), check *accent* khi đã tick. Tooltip "Đã có nhãn này".
+  - `NotesPage.tsx`: batch bar có segmented **Add/Remove**; **banner hướng dẫn góc phải** (`.batch-guidance`: chấm màu + tên label + hướng Add/Remove + "N notes" / hint). `targetLabelId` → `alreadyLabeled` trên từng card.
+  - `SidebarLabels.css`: `.sidebar-label-name` ellipsis + `title` = tên đầy đủ (truncation label dài).
+  - i18n: `Remove`, `Already has this label`, `Tap notes, then choose Add or Remove and press Done.` (vi/zh/ja).
+  - `styles.css`: `.batch-guidance*`, `.batch-mode-toggle/.batch-mode-option`, `.batch-bar-target-name` (ellipsis), `.note-card-select-box.already-labeled`; responsive mobile.
+  - `e2e/batch-labels.spec.ts`: 2 test — (1) add 3 note (1 card already-labeled hiện check), (2) select note có label + chuyển Remove + Done (toast "Work removed from 1 notes"). **PASS** (chromium, D:\dotnet).
+- `npm run typecheck` (tsc -b) + `lint` + `build` sạch.
+- **Đề xuất label 50 ký tự** (chưa làm code — chờ chủ sở hữu chốt): giữ `maxLength=50` hiện hành; hiển thị ellipsis + tooltip đầy đủ ở sidebar/card/batch bar (đã làm); khuyến nghị người dùng đặt tên ngắn (≤ ~20 ký tự) cho thân thiện, hoặc tăng panel nếu muốn thấy đủ — không tự tăng giới hạn.
+
 ## Nhấn 2 lần label để chọn hàng loạt note + nút Done — 2026-12-08
 
 - **Yêu cầu (chủ sở hữu)**: "nhấn 2 lần vào một label sẽ hiện select chọn hàng loạt note, nhấn chữ done ở góc phải hay ở đâu đó hoàn tất."

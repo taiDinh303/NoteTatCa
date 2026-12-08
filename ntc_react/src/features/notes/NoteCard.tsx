@@ -33,6 +33,7 @@ export const NoteCard = memo(function NoteCard({
   selectable = false,
   selected = false,
   onToggleSelect,
+  alreadyLabeled = false,
 }: {
   note: Note;
   onOpen: (id: string) => void;
@@ -50,6 +51,7 @@ export const NoteCard = memo(function NoteCard({
   selectable?: boolean;
   selected?: boolean;
   onToggleSelect?: (id: string) => void;
+  alreadyLabeled?: boolean;
 }) {
   useLanguage();
   const guestMode = useAuth().status === "guest";
@@ -139,8 +141,17 @@ export const NoteCard = memo(function NoteCard({
           aria-checked={selected}
           aria-label={tr("Select {0}", title)}
         >
-          <span className="note-card-select-box">
-            {selected ? <Check size={14} aria-hidden="true" /> : null}
+          <span
+            className={`note-card-select-box${selected || alreadyLabeled ? " has-check" : ""}${alreadyLabeled && !selected ? " already-labeled" : ""}`}
+            title={
+              alreadyLabeled && !selected
+                ? tr("Already has this label")
+                : undefined
+            }
+          >
+            {selected || alreadyLabeled ? (
+              <Check size={14} aria-hidden="true" />
+            ) : null}
           </span>
         </span>
       ) : null}
