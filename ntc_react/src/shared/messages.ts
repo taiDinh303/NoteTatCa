@@ -1532,6 +1532,11 @@ export const messages: Record<string, readonly [string, string, string]> = {
     "点选笔记，选择添加或移除，再按完成。",
     "メモをタップし、追加または削除を選んで完了を押してください。",
   ],
+  "Tap a note to add or remove {0}.": [
+    "Bấm ghi chú để thêm/gỡ {0} cho nó.",
+    "点击笔记即可为其添加或移除 {0}",
+    "メモをタップして {0} を追加/削除できます。",
+  ],
   "{0} added to {1} notes": ["Đã thêm {0} vào {1} ghi chú", "已为 {1} 条添加 {0}", "{1} 件に {0} を追加"],
   "{0} removed from {1} notes": ["Đã gỡ {0} khỏi {1} ghi chú", "已从 {1} 条移除 {0}", "{1} 件から {0} を削除"],
   "Select {0}": ["Chọn {0}", "选择 {0}", "{0} を選択"],

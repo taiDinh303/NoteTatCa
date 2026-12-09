@@ -1,3 +1,17 @@
+## Bulk-label tức thì từng note (tắt batch Add/Remove/Done) — 2026-12-09
+
+- **Yêu cầu (chủ sở hữu)**: bỏ nút Add/Remove + Done; double-click label → note nào **đã có label hiện tick**, chưa có thì không tick; tick/untick = **lưu liền** (không chờ); **1 dòng hướng dẫn** ở góc phải dưới; desktop only.
+
+- **Sửa**:
+  - `selectionStore.ts`: chỉ còn `selecting` + `targetLabel` + `startForLabel/exit`. Bỏ `ids`, `mode`, `applyLabel`, `toggle`, `setMode`.
+  - `NoteCard.tsx`: bỏ prop `alreadyLabeled`; `selected` = note đã có target label (derives from `note.tags` live).
+  - `NotesPage.tsx`: **xoá batch bar + banner góc phải**; thêm `toggleLabelOnNote(note)` → `workspace.setNoteLabels` (optimistic + 1 request per note, tức thì, có rollback tự động). `selected={hasTargetLabel}` + `onToggleSelect={toggleLabelOnNote}`.
+  - **1 dòng hint** `.batch-hint` góc **phải–dưới** (fixed, bottom-right pill): chấm màu + "Bấm ghi chú để thêm/gỡ {label}." + nút X (hủy chọn). **Chỉ hiện trên desktop** (`@media (max-width:800px){.batch-hint{display:none}}`).
+  - `styles.css`: bỏ `.batch-bar*`, `.batch-guidance*`, `.batch-mode-toggle*`, `.note-card-select-box.already-labeled`. Thêm `.batch-hint*`.
+  - i18n: thêm `Tap a note to add or remove {0}.` (vi/zh/ja).
+  - `e2e/batch-labels.spec.ts`: viết lại — double-click "Work" → card "Project notes" tick sẵn; tap note thường → tick on; tap lần 2 → tick off; tap "Project notes" → tick off. **PASS** (chromium, D:\dotnet).
+- `npm run typecheck` (tsc -b) + `lint` + `build` sạch. Commit + push `origin/main`.
+
 ## Bulk-label chiều 2 chiều (thêm/gỡ) + check đã có + banner hướng dẫn góc phải — 2026-12-08
 
 - **Yêu cầu (chủ sở hữu)**: thêm chiều ngược lại (bỏ tích = gỡ label, không add), note nào đã có label hiện tích để biết/hủy, hướng dẫn + thông báo ở góc phải màn hình, và đề xuất cách xử lý label tên dài 50 ký tự.
