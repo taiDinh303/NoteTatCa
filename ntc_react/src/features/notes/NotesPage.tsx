@@ -124,7 +124,9 @@ export default function NotesPage({
       const next = has
         ? note.tags.filter((t) => t.id !== targetLabel.id)
         : [...note.tags, targetLabel];
-      void workspace.setNoteLabels(note, next);
+      void workspace.setNoteLabels(note, next).catch((error) => {
+        toast.error(errorMessage(error), { duration: 5000 });
+      });
     },
     [targetLabel],
   );

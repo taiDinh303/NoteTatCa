@@ -1,3 +1,15 @@
+## Self-heal IndexedDB NotReadableError (label edits revert after 1s) — 2026-12-09
+
+- **Bug (chủ sở hữu báo)**: trên production (Vercel), thêm label bằng menu 3 chấm **không được lưu**; nhấn tick thì **~1s sau tự bỏ tick** + không lưu. Console hiện 16× `NotReadableError: Data lost due to missing file. Affected record should be considered irrecoverable` (Chromium IndexedDB).
+
+- **Root cause**: record `ntc.offline.v1` của tài khoản trong IndexedDB bị hỏng (blob bị mất). Mọi thay đổi label/order đều đi qua `OfflineNotesRepository.setLabels → requireSynced → hasPending/resolveWrite → store.read(owner)` → đọc record hỏng → **throw trước khi gọi server** → `workspace.setNoteLabels` rollback optimistic tick (tick hiện ~1s rồi mất) + unhandled promise rejection.
+
+- **Sửa** (self-heal, an toàn vì server là nguồn sự thật):
+  - `infrastructure/offlineStore.ts` (`IndexedOfflineStore`): detect lỗi corrupt (`NotReadableError` / "data lost due to missing file" / "irrecoverable"). `read()` gặp lỗi corrupt → `heal(owner)` (delete record + force re-open DB) → trả `emptyOfflineData()`. `change()` gặp lỗi corrupt → heal rồi retry 1 lần.
+  - `NotesPage.tsx`: `toggleLabelOnNote` bắt lỗi `setNoteLabels` → toast thông báo (thay vì unhandled rejection), người dùng bấm lại được.
+- **Kiểm thử**: `tsc -b` + `lint` + `build` sạch; unit `offline.test.ts` 15/15 + full suite 171 pass; e2e `batch-labels` PASS. Commit + push `origin/main`.
+- ⚠️ Với người dùng đang bị lỗi: reload trang sau khi deploy sẽ tự heal (record hỏng bị xoá, offline cache khởi tạo lại); note pending offline (nếu có) mất khỏi local queue nhưng nội dung đã sync server không bị ảnh hưởng.
+
 ## Bulk-label tức thì từng note (tắt batch Add/Remove/Done) — 2026-12-09
 
 - **Yêu cầu (chủ sở hữu)**: bỏ nút Add/Remove + Done; double-click label → note nào **đã có label hiện tick**, chưa có thì không tick; tick/untick = **lưu liền** (không chờ); **1 dòng hướng dẫn** ở góc phải dưới; desktop only.
