@@ -1,3 +1,18 @@
+## Select label: highlight + Esc/click-outside + clear on leave — 2026-12-09
+
+- **Yêu cầu (chủ sở hữu)**:
+  1. Highlight rõ label đang chọn trong sidebar (giống hover nhưng persist)
+  2. Click ra ngoài hoặc nhấn Esc để thoát chế độ chọn
+  3. Khi rời trang rồi vào lại thì không giữ state chọn (tự clear)
+
+- **Sửa**:
+  - `SidebarLabels.tsx`: Row đọc `targetLabel` từ `useSelection()`, thêm class `selecting-target` cho row đang là target.
+  - `SidebarLabels.css`: `.sidebar-label-row.selecting-target > a` → accent ring + bg + bold (giống `.label-nav a.active` nhưng rõ hơn).
+  - `NotesPage.tsx`: 2 effect mới:
+    - **Esc + click-outside**: khi `selecting === true`, nghe `keydown` (Esc → exit) + `click` (target KHÔNG nằm trong `.note-card`, `.label-nav`, `.batch-hint` → exit). Click vào card/label/hint = không exit.
+    - **Unmount cleanup**: `useEffect(() => () => selectStore.exit(), [])` — NotesPage unmount (rời route) → tự clear state.
+- `tsc -b` + `lint` + `build` + unit 171 pass + e2e PASS.
+
 ## Self-heal IndexedDB NotReadableError (label edits revert after 1s) — 2026-12-09
 
 - **Bug (chủ sở hữu báo)**: trên production (Vercel), thêm label bằng menu 3 chấm **không được lưu**; nhấn tick thì **~1s sau tự bỏ tick** + không lưu. Console hiện 16× `NotReadableError: Data lost due to missing file. Affected record should be considered irrecoverable` (Chromium IndexedDB).

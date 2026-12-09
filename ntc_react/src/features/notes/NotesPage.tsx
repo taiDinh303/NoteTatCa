@@ -130,6 +130,35 @@ export default function NotesPage({
     },
     [targetLabel],
   );
+  // Esc key + click-outside to exit bulk-label select mode.
+  // Clicking a note card, a sidebar label, or the hint pill does NOT exit.
+  useEffect(() => {
+    if (!selecting) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") selectStore.exit();
+    };
+    const onClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest(".note-card") ||
+        target?.closest(".label-nav") ||
+        target?.closest(".batch-hint")
+      )
+        return;
+      selectStore.exit();
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("click", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onClick);
+    };
+  }, [selecting]);
+
+  // Clear selection state when the notes page unmounts (navigating away
+  // should not leave the mode active on re-entry).
+  useEffect(() => () => { selectStore.exit(); }, []);
+
   const order = useSyncExternalStore(
     workspace.order.subscribe,
     workspace.order.getSnapshot,

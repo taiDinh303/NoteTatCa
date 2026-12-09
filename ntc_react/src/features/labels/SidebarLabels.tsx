@@ -95,7 +95,8 @@ function Row({
       </span>
     </>
   );
-  const { selecting } = useSelection();
+  const { selecting, targetLabel } = useSelection();
+  const isTarget = selecting && targetLabel?.id === label.id;
   // A pending single-click navigation (deferred so a second click on the same
   // label can win and enter bulk-select mode instead).
   const pendingNav = useRef<{ id: string; timer: number } | null>(null);
@@ -143,7 +144,7 @@ function Row({
   return (
     <div
       ref={setNodeRef}
-      className={`sidebar-label-row ${isDragging ? "sorting" : ""}`}
+      className={`sidebar-label-row ${isDragging ? "sorting" : ""}${isTarget ? " selecting-target" : ""}`}
       style={{
         transform: transform
           ? `translate3d(0, calc(${transform.y}px / var(--interface-scale)), 0)`
