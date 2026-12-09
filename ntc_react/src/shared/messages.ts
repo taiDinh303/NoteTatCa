@@ -1537,6 +1537,11 @@ export const messages: Record<string, readonly [string, string, string]> = {
     "点击笔记即可为其添加或移除 {0}",
     "メモをタップして {0} を追加/削除できます。",
   ],
+  "Double-click a label in the sidebar to add it to many notes at once.": [
+    "Nhấn 2 lần vào label ở sidebar để thêm cho nhiều ghi chú cùng lúc.",
+    "双击侧边栏标签即可批量添加",
+    "サイドバーのラベルをダブルクリックすると、複数のメモに同時に追加できます。",
+  ],
   "{0} added to {1} notes": ["Đã thêm {0} vào {1} ghi chú", "已为 {1} 条添加 {0}", "{1} 件に {0} を追加"],
   "{0} removed from {1} notes": ["Đã gỡ {0} khỏi {1} ghi chú", "已从 {1} 条移除 {0}", "{1} 件から {0} を削除"],
   "Select {0}": ["Chọn {0}", "选择 {0}", "{0} を選択"],

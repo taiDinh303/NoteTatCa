@@ -792,8 +792,9 @@ function EditorSession({
                 retry={() => void labels.refetch()}
               />
             ) : allLabels.length ? (
-              <div className="note-label-options label-chooser-options">
-                {allLabels.map((label) => (
+              <>
+                <div className="note-label-options label-chooser-options">
+                  {allLabels.map((label) => (
                   <button
                     key={label.id}
                     type="button"
@@ -821,8 +822,12 @@ function EditorSession({
                       <Check size={14} aria-hidden="true" />
                     ) : null}
                   </button>
-                ))}
-              </div>
+                  ))}
+                </div>
+                <p className="label-chooser-hint">
+                  {tr("Double-click a label in the sidebar to add it to many notes at once.")}
+                </p>
+              </>
             ) : (
               <p className="muted">
                 {tr("Create labels from the sidebar to organize your notes.")}
