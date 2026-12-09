@@ -277,6 +277,11 @@ function NoteLabelsDialog({
               {tr("Create labels from the sidebar to organize your notes.")}
             </p>
           )}
+          {!labels.isError && !labels.isPending && allLabels.length ? (
+            <p className="label-chooser-hint">
+              {tr("Double-click a label in the sidebar to add it to many notes at once.")}
+            </p>
+          ) : null}
           {labels.hasNextPage ? (
             <Button
               variant="ghost"
