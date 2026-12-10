@@ -36,13 +36,20 @@
   overflow-y: auto;
   touch-action: pan-y;
 }
-/* Mobile: never show a horizontal rail. The document fits the viewport at
-   100%, so the auto overflow only ever flashes a scrollbar for the first
-   frame(s) while the stage settles. Hide it via the layout container (which
-   is immediate) instead of waiting on the async data-mobile attribute. */
+/* Mobile: never show a native rail. While the zoom stage settles, the
+   transient overflow makes a scrollbar flash for 1-2 frames. Hide the
+   visuals on both axes (touch/pointer scrolling still works) via the layout
+   container, which is immediate — no dependency on the async data-mobile
+   attribute. */
 @container viewport (max-width: 800px) {
-  .content-zoom-viewport {
+  .content-zoom-viewport,
+  .note-editor-modal .editor-scroll {
     overflow-x: hidden;
+    scrollbar-width: none;
+  }
+  .content-zoom-viewport::-webkit-scrollbar,
+  .note-editor-modal .editor-scroll::-webkit-scrollbar {
+    display: none;
   }
 }
 /* Tools remain horizontally scrollable without a native rail flashing as the

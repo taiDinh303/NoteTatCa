@@ -759,7 +759,7 @@ function EditorSession({
               allLabels.find((l) => l.id === id) ??
               initial?.tags.find((l) => l.id === id);
             return label ? (
-              <button
+              <span
                 className="label-chip"
                 title={label.name}
                 key={id}
@@ -768,16 +768,13 @@ function EditorSession({
                     ? { background: labelTint(label.color) ?? undefined }
                     : undefined
                 }
-                onClick={() =>
-                  update({ tagIds: draft.tagIds.filter((x) => x !== id) })
-                }
               >
                 <Tag
                   size={11}
                   style={label.color ? { color: label.color } : undefined}
                 />
                 <span className="label-chip-name">{label.name}</span>
-              </button>
+              </span>
             ) : null;
           })}
         </div>

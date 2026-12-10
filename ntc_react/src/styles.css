@@ -5772,4 +5772,66 @@ body:has(.note-tool-popover) .note-editor-modal .content-zoom-viewport { overflo
 .landing header .landing-language { background: transparent; color: inherit; }
 .landing header .landing-language:hover, .landing header .landing-language[data-state="open"] { background: color-mix(in srgb, var(--text) 8%, transparent); }
 
+/* ---------------------------------------------------------------------------
+   Mobile note editor (final pass). Appended last so these rules win the
+   cascade over the top-level .note-editor-modal footer/label rules, and
+   @media guarantees they apply the moment the editor opens (no dependency
+   on the lazy ContentZoom chunk, which is why earlier fixes did not land).
+--------------------------------------------------------------------------- */
+@media (max-width: 800px), (orientation: landscape) and (max-height: 500px) {
+  /* (1) No flashing native rail while the editor opens: the document fits at
+        100% and touch pans it. Hide the scrollbar visuals on both axes. */
+  .note-editor-modal .editor-scroll,
+  .note-editor-modal .content-zoom-viewport {
+    overflow-x: hidden;
+    scrollbar-width: none;
+  }
+  .note-editor-modal .editor-scroll::-webkit-scrollbar,
+  .note-editor-modal .content-zoom-viewport::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* (2 + 3) Bottom toolbar flush to the edges with ~6-8px of padding, so the
+        divider line runs the full 100% width and the tools row sits tight
+        against the border above. */
+  .note-editor-modal .editor-footer {
+    padding: 0;
+    gap: 0;
+    border-radius: 0;
+  }
+  .note-editor-modal .editor-footer .editor-tools {
+    padding: 6px 8px;
+  }
+  .note-editor-modal .editor-footer > .row-actions,
+  .note-editor-modal .editor-footer > .note-view-actions {
+    width: 100%;
+    padding: 6px 8px 8px;
+    border-top: 1px solid var(--border);
+  }
+  .note-editor-modal .editor-count {
+    margin-right: auto;
+    padding: 0;
+  }
+
+  /* (4) Labels pack tightly: a long name truncates instead of wrapping, so
+        several short chips share a row and save vertical space. */
+  .note-editor-modal .editor-labels {
+    padding: 4px 8px;
+    gap: 5px;
+  }
+  .note-editor-modal .editor-labels .label-chip {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 45%;
+    word-break: normal;
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+  .note-editor-modal .editor-labels .label-chip .label-chip-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 @media (max-width:480px){.landing > header{padding-inline:12px;gap:8px}.landing > header .brand{font-size:14px;gap:6px}.landing > header .brand-mark{width:34px;height:34px}.landing > header nav{gap:6px}.landing > header nav .button{padding-inline:8px}.landing > header nav .button > svg{display:none}.landing > header .landing-language{width:36px;flex-basis:36px;height:40px}.landing > header nav .icon-button{width:32px;min-width:32px}}
