@@ -433,12 +433,17 @@ export function ActionMenu({
   children,
   extra,
   align = "end",
+  side = "bottom",
 }: {
   items: MenuAction[];
   label?: string;
   children?: ReactNode;
   extra?: ReactNode;
   align?: "start" | "center" | "end";
+  /** Direction the menu opens relative to the trigger. "top" opens upward
+      (use when the trigger is near the bottom of the viewport, e.g. the
+      mobile bottom toolbar). */
+  side?: "top" | "bottom" | "left" | "right";
 }) {
   useLanguage();
   return (
@@ -447,7 +452,7 @@ export function ActionMenu({
         {children ?? <IconButton icon={MoreHorizontal} label={label} />}
       </Dropdown.Trigger>
       <Dropdown.Portal>
-        <Dropdown.Content className="dropdown" side="bottom" sideOffset={7} align={align} collisionPadding={8}>
+        <Dropdown.Content className="dropdown" side={side} sideOffset={7} align={align} collisionPadding={8}>
           {items.map((item, i) => (
             <span key={item.label}>
               {item.separator && i > 0 ? (

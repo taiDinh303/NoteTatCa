@@ -1,3 +1,26 @@
+## Editor mobile (lần 4): line footer full-bleed 2 mép, timestamp không bị che, Close không xê dịch, nút "..." không văng — 2026-12-10
+
+- **Yêu cầu (chủ sở hữu, 3 ảnh điện thoại + 1 ảnh PC làm chuẩn)**:
+  1. Line đen ở đáy: mode VIEW hở bên TRÁI, mode EDIT hở bên PHẢI → chưa chạy 100%.
+  2. `"Edited · 12/10, 10:52 PM"` bị che mất (mode view).
+  3. Chuyển View ↔ Edit thì nút Close bị xê dịch; mong muốn Close nằm yên.
+  4. Nhấn nút ". . ." (Note options) thì điện thoại bị "văng" (panel giật/telport); PC không sao.
+
+- **Chẩn đoán gốc**:
+  - Footer mobile trước đó đặt `border-top` lên `.note-view-actions`/`.row-actions` riêng (hàng) thay vì cho chính footer; kết hợp `flex-wrap: nowrap` + `justify-content: space-between` + timestamp `flex:1` làm hàng overflow → 1 mép hở + timestamp bị ép thành "Edit…".
+  - View vs Edit dùng 2 hàng actions có right-inset/khác cấu trúc → Close lệch.
+  - `ActionMenu` (Radix Dropdown) hardcoded `side="bottom"`: trigger nằm sát đáy panel full-screen điện thoại → menu muốn mở xuống ra ngoài màn hình → panel "văng". PC có chỗ nên không lỗi.
+
+- **Sửa**:
+  - `styles.css` (block `@media` mobile cuối file, luôn thắng cascade + load ngay):
+    - `.editor-footer { padding:0; gap:0; border-top:0 }` — bỏ mọi inset ngang để line chạy mép-và-mép.
+    - VIEW: footer `flex-direction: column`; hàng trên = `.note-view-timestamp` (flex:1, min-width:0, padding 6px 8px — giữ đủ chỗ, chỉ ellipsis khi thật dài); hàng dưới = `.note-view-actions` `width:100%` + `padding:6px 8px` + `border-top` (line 100%) + `justify-content:flex-end`.
+    - EDIT: footer `column`; `.editor-tools` `width:100%` trên; `.row-actions` `width:100%` + `border-top` (line 100%) dưới. Right-inset của hàng actions giống hệt view (cùng `6px 8px`) → **Close nằm cùng chỗ** khi đổi view/edit.
+  - `ui.tsx`: `ActionMenu` thêm prop `side` (mặc định `"bottom"`); truyền vào `Dropdown.Content side={side}`.
+  - `NoteEditor.tsx`: `EditorSession` đọc `mobile = useMobileLayout()`; `ActionMenu ... side={mobile ? "top" : "bottom"}` → điện thoại mở menu LÊN trên (không văng), PC giữ hướng cũ.
+
+- **Kiểm tra**: `tsc -b` 0; eslint (NoteEditor.tsx, ui.tsx) 0; `vite build` PASS (chunk NoteEditor ~697 KB không đổi); vitest editor 10 pass / 1 skip. Chờ chủ xác nhận bằng mắt trên điện thoại (line 100% cả 2 mép, timestamp thấy đủ, Close yên, "..." không văng).
+
 ## Editor mobile: ẩn scrollbar ngang chớp tắt + footer đáy gọn, line 100% — 2026-12-10
 
 - **Yêu cầu (chủ sở hữu, video bandicam)**:

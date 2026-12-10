@@ -5791,22 +5791,55 @@ body:has(.note-tool-popover) .note-editor-modal .content-zoom-viewport { overflo
     display: none;
   }
 
-  /* (2 + 3) Bottom toolbar flush to the edges with ~6-8px of padding, so the
-        divider line runs the full 100% width and the tools row sits tight
-        against the border above. */
+  /* (2 + 3) Full-bleed bottom bar. No horizontal inset on the footer, so the
+        divider line runs the full 100% width on BOTH edges, and the "Edited ·"
+        line keeps its own space instead of being squeezed to "Edit…". */
   .note-editor-modal .editor-footer {
     padding: 0;
     gap: 0;
     border-radius: 0;
+    border-top: 0;
   }
-  .note-editor-modal .editor-footer .editor-tools {
+
+  /* VIEW: two rows stacked like edit — [Edited · …] on top, [Edit][Close]
+        below — so the Close button sits in the same row (same y + same right
+        inset) in BOTH modes and never shifts when toggling view<->edit. */
+  .note-editor-modal .editor-footer.note-view-footer {
+    flex-direction: column;
+    justify-content: stretch;
+  }
+  .note-editor-modal .editor-footer.note-view-footer .note-view-timestamp {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
     padding: 6px 8px;
   }
-  .note-editor-modal .editor-footer > .row-actions,
-  .note-editor-modal .editor-footer > .note-view-actions {
+  .note-editor-modal .editor-footer.note-view-footer .note-view-actions {
     width: 100%;
-    padding: 6px 8px 8px;
+    box-sizing: border-box;
+    flex-wrap: nowrap;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--border);
+    justify-content: flex-end;
+  }
+
+  /* EDIT: two rows [tools] / [count][View][Close]. Same right inset as view
+        mode, so the Close button is in the identical spot. The divider is the
+        full-width top edge of the actions row. */
+  .note-editor-modal .editor-footer:not(.note-view-footer) {
+    flex-direction: column;
+  }
+  .note-editor-modal .editor-footer:not(.note-view-footer) > .editor-tools {
+    width: 100%;
+    padding: 6px 8px;
+  }
+  .note-editor-modal .editor-footer:not(.note-view-footer) > .row-actions {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--border);
+    justify-content: flex-end;
+    flex-wrap: nowrap;
   }
   .note-editor-modal .editor-count {
     margin-right: auto;

@@ -436,6 +436,7 @@ function EditorSession({
   onFullscreenChange: (value: boolean) => void;
 }) {
   useLanguage();
+  const mobile = useMobileLayout();
   const state = useAuth();
   const { notes, workspace, offline, draftFor, rememberDraft, forgetDraft, hidden } = useEditorScope();
   const syncState = useSyncExternalStore(offline.subscribe, offline.getSnapshot);
@@ -882,6 +883,7 @@ function EditorSession({
             />
             <ActionMenu
               label={tr("Note options")}
+              side={mobile ? "top" : "bottom"}
               items={[
                 {
                   label: tr("Import Markdown"),
