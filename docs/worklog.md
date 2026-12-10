@@ -12,6 +12,26 @@
     - `@container viewport (max-width: 800px)`: `.note-editor-modal .editor-footer { padding-bottom: max(6px, env(safe-area-inset-bottom)); }` — giảm sàn 12px → 6px (vẫn tránh home indicator iPhone).
 - `tsc -b` + `lint` + `build` sạch (CSS-only, không đổi logic).
 
+## Editor mobile (lần 3): hết flash scrollbar, line footer 100%, label gọn, chip không xóa nhầm — 2026-12-10
+
+- **Yêu cầu (chủ sở hữu, video bandicam)**:
+  1. Vẫn hiện chớp thanh cuộn ngang + dọc khi mở editor (mobile)
+  2. Đường line border chưa full 100%
+  3. editor-tools cần sát đường line trên/dưới
+  4. Label (Email + concentrix) xếp dọc tốn chỗ → cho 2 cái cùng hàng
+  5. Bỏ chức năng nhấn vào chip label là xóa (dễ nhấn nhầm)
+
+- **Chẩn đoán gốc (lý do 2 lần trước không ăn)**:
+  - Fix trước để CSS trong `ContentZoom.css` (lazy chunk) + phụ thuộc attribute `data-mobile` (JS async) → CSS chưa kịp áp / attribute chưa set → scrollbar vẫn flash, footer vẫn bị `padding-inline: var(--note-chrome-inset)` (rule source sau) đè ngang → line chưa 100%.
+  - Chip label là `<button onClick={remove}>` → nhấn nhầm là mất label.
+
+- **Sửa** (1 block @media cuối `styles.css` = luôn thắng cascade + load ngay; `@media` thay `@container` để chắc chắn):
+  1. `.editor-scroll` + `.content-zoom-viewport`: `overflow-x: hidden` + ẩn scrollbar 2 trục (giữ touch pan) → hết flash.
+  2+3. `.editor-footer { padding:0; gap:0 }`; `.editor-tools { padding:6px 8px }`; hàng View/Close `width:100%` + `padding:6px 8px 8px` + `border-top` → **line chạy 100%**, công cụ sát mép.
+  4. `.editor-labels .label-chip { flex:0 1 auto; max-width:45%; nowrap + ellipsis }` → 2 label ngắn cùng hàng, label dài tự truncate.
+  5. Chip đổi `<button>` → `<span>` (không xóa khi nhấn); quản lý label vẫn qua panel 3 chấm + double-click sidebar.
+- `tsc -b` + `lint` + `build` sạch. Commit + push `origin/main` (42e47c4).
+
 ## Select label: highlight + Esc/click-outside + clear on leave — 2026-12-09
 
 - **Yêu cầu (chủ sở hữu)**:
