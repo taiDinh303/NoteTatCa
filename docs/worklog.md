@@ -1,3 +1,17 @@
+## Editor mobile: ẩn scrollbar ngang chớp tắt + footer đáy gọn, line 100% — 2026-12-10
+
+- **Yêu cầu (chủ sở hữu, video bandicam)**:
+  1. Ẩn thanh cuộn ngang hiện lên rồi biến mất khi mở editor (điện thoại)
+  2. Thanh công cụ đáy (footer) sát border gọn hơn (2-8px), đường line đen ngang chạy 100% không còn margin/padding
+
+- **Sửa** (chỉ CSS, mobile-only qua container query):
+  - `ContentZoom.css`: `@container viewport (max-width: 800px) { .content-zoom-viewport { overflow-x: hidden; } }` — chặn thanh cuộn ngang ngay lập tức bằng CSS (không chờ attribute `data-mobile` của JS, vốn là thủ phạm khiến scrollbar nhấp nháy 1-2 frame khi mở).
+  - `styles.css` (block `@container viewport (max-width: 480px)`):
+    - `.note-editor-modal .editor-footer { padding: 6px; gap: 8px; }` — footer gọn sát mép.
+    - `.note-editor-modal .editor-footer > .row-actions { width: calc(100% + 12px); margin: 0 -6px; padding: 8px 6px 0; box-sizing: border-box; }` — kéo đường `border-top` (line đen ngang) chạy 100% mép-và-mép.
+    - `@container viewport (max-width: 800px)`: `.note-editor-modal .editor-footer { padding-bottom: max(6px, env(safe-area-inset-bottom)); }` — giảm sàn 12px → 6px (vẫn tránh home indicator iPhone).
+- `tsc -b` + `lint` + `build` sạch (CSS-only, không đổi logic).
+
 ## Select label: highlight + Esc/click-outside + clear on leave — 2026-12-09
 
 - **Yêu cầu (chủ sở hữu)**:

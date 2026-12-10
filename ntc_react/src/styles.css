@@ -5174,7 +5174,16 @@ html:has(.customer-shell) { scrollbar-gutter: auto; }
 }
 @container viewport (max-width: 480px) {
   .note-editor-modal .editor-footer {
-    padding: 9px 12px;
+    padding: 6px;
+    gap: 8px;
+  }
+  /* Keep the divider line under the View/Close row full-width instead of
+     being inset by the footer's horizontal padding. */
+  .note-editor-modal .editor-footer > .row-actions {
+    width: calc(100% + 12px);
+    margin: 0 -6px;
+    padding: 8px 6px 0;
+    box-sizing: border-box;
   }
   .note-editor-modal .editor-count {
     margin-right: auto;
@@ -5662,7 +5671,8 @@ html:has(.customer-shell) { scrollbar-gutter: auto; }
     border: 0;
     border-radius: 0;
   }
-  .note-editor-modal .editor-footer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  /* Keep the toolbar tight (6px) while still clearing the iPhone home indicator. */
+  .note-editor-modal .editor-footer { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
   .modal.note-tool-sheet {
     inset: auto 0 0;
     transform: none;

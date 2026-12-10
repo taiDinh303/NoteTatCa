@@ -36,6 +36,15 @@
   overflow-y: auto;
   touch-action: pan-y;
 }
+/* Mobile: never show a horizontal rail. The document fits the viewport at
+   100%, so the auto overflow only ever flashes a scrollbar for the first
+   frame(s) while the stage settles. Hide it via the layout container (which
+   is immediate) instead of waiting on the async data-mobile attribute. */
+@container viewport (max-width: 800px) {
+  .content-zoom-viewport {
+    overflow-x: hidden;
+  }
+}
 /* Tools remain horizontally scrollable without a native rail flashing as the
    toolbar appears. The document keeps its real scrollbar when content is long. */
 .note-editor-modal .editor-toolbar { scrollbar-width: none; }
