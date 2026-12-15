@@ -5614,10 +5614,12 @@ html:has(.customer-shell) { scrollbar-gutter: auto; }
 }
 .note-editor-modal .editor-heading .editor-title { height: 26px; }
 .note-editor-modal .note-view-heading .note-heading-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-x: auto;
   white-space: nowrap;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
+.note-editor-modal .note-view-heading .note-heading-title::-webkit-scrollbar { display: none; }
 .note-editor-modal .editor-footer { padding-inline: var(--note-chrome-inset); }
 .note-editor-modal .note-view-footer { border-top: 1px solid transparent; }
 .note-editor-modal .editor-heading .row-actions { flex-shrink: 0; }
@@ -5801,26 +5803,24 @@ body:has(.note-tool-popover) .note-editor-modal .content-zoom-viewport { overflo
     border-top: 0;
   }
 
-  /* VIEW: two rows stacked like edit — [Edited · …] on top, [Edit][Close]
-        below — so the Close button sits in the same row (same y + same right
-        inset) in BOTH modes and never shifts when toggling view<->edit. */
+  /* VIEW: single row like PC — [Edited · …] left, [Edit][Close] right —
+        so the layout matches desktop and the Close button never shifts. */
   .note-editor-modal .editor-footer.note-view-footer {
-    flex-direction: column;
-    justify-content: stretch;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
   }
   .note-editor-modal .editor-footer.note-view-footer .note-view-timestamp {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
-    width: auto;
-    padding: 6px 8px;
+    padding: 0;
   }
   .note-editor-modal .editor-footer.note-view-footer .note-view-actions {
-    width: 100%;
-    box-sizing: border-box;
-    flex-wrap: nowrap;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid var(--border);
-    justify-content: flex-end;
+    width: auto;
+    flex-shrink: 0;
+    padding: 0;
+    border-top: none;
   }
 
   /* EDIT: two rows [tools] / [count][View][Close]. Same right inset as view

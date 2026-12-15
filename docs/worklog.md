@@ -1,3 +1,24 @@
+## Editor mobile: footer 1 hàng như PC + tiêu đề kéo ngang + font không flash — 2026-12-15
+
+- **Yêu cầu (chủ sở hữu, 3 ảnh điện thoại + 2 ảnh PC làm chuẩn)**:
+  1. Dòng "Edited · 12/13, 01:57 PM" trên điện thoại nằm riêng 1 hàng trên cùng footer → chưa giống PC (trên PC là 1 hàng: timestamp trái, [Edit][Close] phải). Muốn mobile cũng như PC.
+  2. Vừa mở modal → chữ in đậm (bold) chưa nhất quán, font swap chậm (flash FOUT). Sau 1 lúc mới render đúng.
+  3. Tiêu đề note dài (tới 50+ ký tự) bị cắt ellipsis; muốn kéo ngang để đọc hết.
+
+- **Sửa**:
+  - `styles.css` (block `@media (max-width: 800px)` mobile, footer VIEW):
+    - `.editor-footer.note-view-footer`: đổi `flex-direction: column` → `flex-direction: row; justify-content: space-between; align-items: center;` + padding cho footer (thay padding trên từng con).
+    - `.note-view-timestamp`: `flex: 0 1 auto; padding: 0` (nằm trái, không chiếm full-width).
+    - `.note-view-actions`: `width: auto; flex-shrink: 0; padding: 0; border-top: none` (nằm phải, không có line ngăn cách).
+    - Kết quả: timestamp + [Edit][Close] cùng 1 hàng, giống PC.
+  - `styles.css` (`.note-heading-title`):
+    - Đổi `overflow: hidden; text-overflow: ellipsis;` → `overflow-x: auto; scrollbar-width: none;` (kéo ngang, ẩn scrollbar).
+    - Thêm `::-webkit-scrollbar { display: none }` cho WebKit.
+  - `main.tsx`:
+    - Thêm `document.fonts.load("400/700 'Manrope Variable'")` và `("400/600 'DM Sans Variable'")` ngay sau `initializeLanguage()` để pre-fetch font woff2 vào cache trước khi mở modal → giảm flash FOUT.
+
+- **Kiểm tra**: `vite build` PASS (11s, chunk NoteEditor ~697 KB không đổi). Vitest không chạy được do lỗi undici/Node pre-existing (không liên quan change). Chờ chủ xác nhận bằng mắt trên điện thoại.
+
 ## Editor mobile (lần 4): line footer full-bleed 2 mép, timestamp không bị che, Close không xê dịch, nút "..." không văng — 2026-12-10
 
 - **Yêu cầu (chủ sở hữu, 3 ảnh điện thoại + 1 ảnh PC làm chuẩn)**:

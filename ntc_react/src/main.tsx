@@ -12,6 +12,15 @@ import "@fontsource-variable/manrope";
 import "./styles.css";
 import { initializeLanguage } from "./shared/i18n";
 initializeLanguage();
+// Warm up the Manrope + DM Sans variable-font caches immediately so the
+// note editor renders with correct weights on first open instead of
+// flashing with the system fallback (font-display: swap).
+if ("fonts" in document) {
+  document.fonts.load("400 14px 'Manrope Variable'");
+  document.fonts.load("700 20px 'Manrope Variable'");
+  document.fonts.load("400 14px 'DM Sans Variable'");
+  document.fonts.load("600 14px 'DM Sans Variable'");
+}
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   // A phone can stay pinned to an old shell (old meta tag, old back logic) for
   // days because the browser caches the service-worker script. Detect a newer
