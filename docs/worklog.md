@@ -15,6 +15,8 @@
 
 - **Kiểm tra local**: `vite build` PASS; `npm test` 3/3 green (171 passed / 1 skipped); backend test chưa chạy (không có dotnet local); docs validator `verify_docs.py` port node: 62 files, 275 links, 0 errors. Chờ GitHub CI xanh sau push.
 
+- **Public (2026-12-16 21:xx)**: commit `18e3e67` (7 file: frontend.yml, 19-cicd, AI-START-PROMPT, PROJECT-STATUS, worklog, HiddenNotesTests.cs, presetAnchors.test.ts) đã push lên `origin main`; xác nhận `git ls-remote origin main` = `18e3e67` (khớp local). Frontend giờ báo **1 check "verify"** (không còn 4 shard). Chờ GitHub CI chạy xong để xác nhận cả 2 check xanh.
+
 ## Editor mobile: footer 1 hàng như PC + tiêu đề kéo ngang + font không flash — 2026-12-15
 
 - **Yêu cầu (chủ sở hữu, 3 ảnh điện thoại + 2 ảnh PC làm chuẩn)**:
