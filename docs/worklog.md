@@ -1,3 +1,9 @@
+## Label picker: bỏ dấu tích (check) — chỉ giữ viền vàng cam — 2026-12-16
+
+- **Yêu cầu (chủ sở hữu)**: trong hộp thoại "Note labels", label đã chọn hiện cả ✓ check lẫn viền vàng cam → thừa. Bỏ check, giữ viền.
+- **Sửa**: `ntc_react/src/features/editor/NoteEditor.tsx` (label chooser ~line 822): bỏ render `<Check>` cho option đã chọn; giữ class `note-label-option[aria-pressed="true"]` (accent-soft + viền accent + font 600) làm tín hiệu chọn. Import `Check` giữ lại (vẫn dùng tại line 270).
+- **Verify**: `npm run build` ✓; `npm run lint` 0 issues; `npm test` 171 passed / 1 skipped.
+
 ## Backend test verify local + cơ chế tự đọc docs (không cần nhắc) — 2026-12-16
 
 - **Chạy backend test thật (D:\dotnet)**: `dotnet test ntc_aspnet/NTC.Tests/NTC.Tests.csproj -c Release --filter HiddenNotesTests` → **Passed: 6, Failed: 0** (fix stale-version confirmed local). Full suite: `Passed: 220, Failed: 5, Skipped: 1` — 5 fail đều là **SQL Server provider tests** (MigrationSafety, EntityMigration, Provider) cần DB SQL Server thật; CI skip 5 cái này (CI: `Passed:220, Skipped:5`) nên đây là **giới hạn môi trường local, không phải bug code**. Không cần cài Python (docs đã verify qua node port + test backend pass).

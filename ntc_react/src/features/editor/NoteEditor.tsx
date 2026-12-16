@@ -821,9 +821,6 @@ function EditorSession({
                       style={{ color: label.color ?? undefined }}
                     />
                     <span>{label.name}</span>
-                    {draft.tagIds.includes(label.id) ? (
-                      <Check size={14} aria-hidden="true" />
-                    ) : null}
                   </button>
                   ))}
                 </div>
