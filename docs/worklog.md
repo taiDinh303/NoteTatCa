@@ -1,3 +1,8 @@
+## Backend test verify local + cơ chế tự đọc docs (không cần nhắc) — 2026-12-16
+
+- **Chạy backend test thật (D:\dotnet)**: `dotnet test ntc_aspnet/NTC.Tests/NTC.Tests.csproj -c Release --filter HiddenNotesTests` → **Passed: 6, Failed: 0** (fix stale-version confirmed local). Full suite: `Passed: 220, Failed: 5, Skipped: 1` — 5 fail đều là **SQL Server provider tests** (MigrationSafety, EntityMigration, Provider) cần DB SQL Server thật; CI skip 5 cái này (CI: `Passed:220, Skipped:5`) nên đây là **giới hạn môi trường local, không phải bug code**. Không cần cài Python (docs đã verify qua node port + test backend pass).
+- **Cơ chế tự đọc docs**: thêm mục "Auto-orientation (no reminder needed)" vào root `AGENTS.md` (nạp sẵn mỗi session, đọc worklog→PROJECT-STATUS→00-README→01-plan→CURRENT-PRIORITIES→doc chuyên sâu) + tương ứng tiếng Việt vào `docs/AGENTS.md`. Từ session sau, agent tự đọc docs khi bắt đầu, không cần chủ nhắc.
+
 ## CI: gộp 4 check frontend → 1 + fix test flaky + fix backend test stale version — 2026-12-16
 
 - **Yêu cầu (chủ sở hữu)**: 5 GitHub Actions failing (4 frontend verify + 1 backend verify), muốn "fix triệt để + để thành 1 frontend verification".

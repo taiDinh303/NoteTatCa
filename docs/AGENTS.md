@@ -1,6 +1,14 @@
 # Hướng dẫn làm việc với docs NoteTatCa
 
-> Cập nhật: 2026-10-17 | Áp dụng: YES | Đặc tả làm việc, xem trạng thái từng mục.
+> Cập nhật: 2026-12-16 | Áp dụng: YES | Đặc tả làm việc, xem trạng thái từng mục.
+
+## Tự định hướng (không cần nhắc)
+
+Root `AGENTS.md` được nạp sẵn mỗi session. Với task nào cũng vậy, trước khi sửa
+code/docs phải đọc: `docs/worklog.md` (mục mới nhất) → `docs/PROJECT-STATUS.md`
+→ `docs/00-README` → doc chuyên sâu của vùng đang chạm. Không tự suy hiện trạng
+chỉ từ code; docs là nguồn quyết định đã chốt. Ghi việc đã đọc + cập nhật docs
+vào worklog.
 
 ## Hiện trạng và hướng dẫn hiện hành
 

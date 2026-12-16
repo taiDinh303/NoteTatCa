@@ -1,8 +1,16 @@
 # NoteTatCa repository working agreement
 
-Read docs/00-README.md, docs/PROJECT-INTAKE.md, docs/01-plan.md,
-docs/BACKEND-IMPLEMENTATION.md and the latest worklog before changes.
 The human user's current instruction takes precedence.
+
+**Auto-orientation (no reminder needed):** this AGENTS.md is loaded at session
+start. On every new session and before any code/docs change, read in order:
+1. `docs/worklog.md` — latest entry (what just happened, what's open)
+2. `docs/PROJECT-STATUS.md` — current state + open items
+3. `docs/00-README.md`, `docs/01-plan.md`, `docs/CURRENT-PRIORITIES.md`
+4. the deep doc(s) for the area being touched (e.g. `15-api-contract`,
+   `06-testing`, `BACKEND-IMPLEMENTATION`, `19-cicd`).
+Do NOT re-derive project state from code alone; docs are the source of
+confirmed decisions. Record the read + any doc updates in the worklog entry.
 
 - Repository root is the directory containing this AGENTS.md (currently D:\My Projects\NoteTatCa). Backend projects and solutions live in
   ntc_aspnet/. docs/ at the repository root is the only maintained documentation.
