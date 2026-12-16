@@ -1,19 +1,17 @@
 # 19 — CI/CD
 
-> 2026-12-16 | CURRENT: 3 workflow GitHub Actions; không automatic deploy. 2 workflow verify (backend + frontend, chạy mỗi push) + 1 keep-alive cron giữ Render free tier không ngủ.
+> 2026-12-16 | CURRENT: 2 workflow GitHub Actions chạy thật trên mỗi push; không automatic deploy.
 
-Ba workflow tại root `.github/workflows/`. Hai workflow verify dùng quyền contents:read, actions pin commit SHA, runner Ubuntu, trigger push/PR + workflow_dispatch. Workflow thứ ba là cron (không phải verify).
+Hai workflow tại root `.github/workflows/`, quyền contents:read, actions pin commit SHA, runner Ubuntu, trigger push/PR + workflow_dispatch.
 
-## render-keepalive.yml — giữ Render free tier không sleep (cron, không phải verify)
+## Render free tier: API ngủ 15p — xử lý không cần ping cron (2026-12-16)
 
-Trigger: `schedule` cron `*/5 * * * *` (mỗi 5 phút — GitHub Action tối thiểu 5p) + `workflow_dispatch`. Một job `ping` chạy `curl -o /dev/null -w '%{http_code}' https://notetatca.onrender.com/health/live`.
-Mục đích: Render **spin-down free web service sau 15 phút không có inbound traffic**, nên ping `/health/live` (AllowAnonymous, **không chạm DB** — khác `/health/ready`) mỗi 5p để giữ service thức.
-Lưu ý vận hành:
-- Đây là **workaround cộng đồng, không phải tính năng Render hỗ trợ**; không **đảm bảo** free service không bao giờ ngủ (Render có thể restart/suspend service free bất cứ lúc nào). Nếu Render đổi policy, cần chuyển API khỏi free tier (xem [07](07-deploy-overview.md), [11](11-setup-cloud.md)).
-- `continue-on-error: true`: service ngủ/lỗi không fail workflow; chỉ ghi warning log.
-- ~2.9M request nhẹ/tháng, không phải attack/abuse; 0 chi phí (cron Actions public repo miễn phí).
+Render **spin-down free web service sau 15 phút không có inbound traffic**; lần request sau trả giá ~1 phút platform wake. Đã thử `render-keepalive.yml` (cron ping mỗi 5p) rồi **gỡ** vì chủ sở hữu OK với việc ngủ; thay bằng 2 mechanism nhẹ, không vi phạm ToS:
 
-## backend.yml — NoteTatCa backend verification (1 check "verify")
+1. **Frontend pre-wake** — `ntc_react/src/app/renderWake.ts` + `main.tsx` + `connection.ts` (`pingHealth`): khi load app và mỗi lần tab trở về visible/focus, gửi 1 `GET /health/live` fire-and-forget. Render bắt đầu resume **ngay khi user quay lại tab**, overlap với thời gian user dùng app thay vì chặn request thật. Không có periodic timer → API được ngủ khi bỏ đi.
+2. **Backend boot pre-warm** — `NTC.API/Program.cs`: trước `app.Run()`, mở 1 pooled DB connection (`Database.CanConnectAsync()`) để request đầu tiên sau wake không trả phí TCP/TLS + EF pool init. Lỗi DB tạm thời chỉ log, không chặn boot.
+
+Kết quả: user đang hoạt động → API gần như không ngủ (mỗi action là inbound traffic); bỏ đi >15p → ngủ thoải mái; quay về → wake đã bắt đầu từ khi tab visible. Lưu ý: Render free tier vẫn có thể suspend service bất cứ lúc nào — nếu thường xuyên, pivot sang Oracle A1 ([11](11-setup-cloud.md)).
 
 ## backend.yml — NoteTatCa backend verification (1 check "verify")
 

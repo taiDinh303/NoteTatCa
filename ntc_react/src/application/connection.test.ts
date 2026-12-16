@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { healthUrl, ServerConnection } from "./connection";
+import { healthUrl, pingHealth, ServerConnection } from "./connection";
+import { primeRenderWake } from "../app/renderWake";
 import { ApiClient } from "../infrastructure/http";
 const live = () =>
   new Response(JSON.stringify({ status: "live" }), {
@@ -86,5 +87,74 @@ describe("server connection", () => {
       problem: "offline",
       pending: 0,
     });
+  });
+});
+
+describe("pingHealth (Render keep-wake probe)", () => {
+  it("returns the health status on 2xx and swallows failures", async () => {
+    const ok = vi.fn(
+      () =>
+        Promise.resolve(
+          new Response(JSON.stringify({ status: "live" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        ),
+    );
+    vi.stubGlobal("fetch", ok);
+    expect(await pingHealth("https://api.example.test/health/live")).toBe(200);
+    vi.unstubAllGlobals();
+
+    // A network/timeout failure must be swallowed, never thrown.
+    const failing = vi.fn(() => Promise.reject(new TypeError("offline")));
+    vi.stubGlobal("fetch", failing);
+    expect(await pingHealth("https://api.example.test/health/live")).toBe(
+      undefined,
+    );
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("primeRenderWake (pre-wake the spun-down backend)", () => {
+  it("registers listeners and pings when the browser is available", async () => {
+    const addListener = vi.fn();
+    const pings: string[] = [];
+    vi.stubGlobal(
+      "window",
+      { addEventListener: vi.fn() },
+    );
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        addEventListener: addListener,
+        visibilityState: "visible",
+      },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        pings.push(String(url));
+        return Promise.resolve(
+          new Response(JSON.stringify({ status: "live" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+      }),
+    );
+    primeRenderWake();
+    await Promise.resolve();
+    // Initial load ping fired once to /health/live.
+    expect(pings.some((url) => url.includes("/health/live"))).toBe(true);
+    // Re-wake on tab focus/visibility.
+    const handlers = new Map(
+      addListener.mock.calls.map(([type, fn]) => [type, fn]),
+    );
+    handlers.get("visibilitychange")?.call({ document: globalThis.document });
+    await Promise.resolve();
+    expect(pings.filter((url) => url.includes("/health/live")).length).toBe(
+      2,
+    );
+    vi.unstubAllGlobals();
   });
 });

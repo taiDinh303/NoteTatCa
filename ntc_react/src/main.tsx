@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { primeRenderWake } from "./app/renderWake";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "react-router-dom";
 import { Toaster } from "sonner";
@@ -21,6 +22,10 @@ if ("fonts" in document) {
   document.fonts.load("400 14px 'DM Sans Variable'");
   document.fonts.load("600 14px 'DM Sans Variable'");
 }
+// Pre-wake the (possibly spun-down) backend as early as the browser allows so
+// the platform's ~1 min render resume overlaps with the user's time on the page
+// instead of blocking their next real request. Fire-and-forget; no UI effect.
+primeRenderWake();
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   // A phone can stay pinned to an old shell (old meta tag, old back logic) for
   // days because the browser caches the service-worker script. Detect a newer

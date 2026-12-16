@@ -5,6 +5,18 @@
 - **Tương tác ToS (trả lời thành thật)**: không phải abuse/attacker (1 GET nhẹ ~2.9M request/tháng, 0 chi phí) nên Render không suspend vì lý do đó; **nhưng là vùng xám** — Render free tier rõ ràng "chỉ preview, spin-down là có chủ đích", ping là **workaround cộng đồng, không được Render hỗ trợ chính thức**, và **không đảm bảo** không bao giờ ngủ (Render có thể restart/suspend free service bất cứ lúc nào). Khi đó pivot sang Oracle (hướng 1).
 - **Verify**: YAML parse OK (js-yaml) + target URL 200. Đã cập nhật `19-cicd` (thêm section keep-alive) + worklog.
 
+## Render wake nhanh hơn khi user quay lại (pre-wake + pre-warm, không ping cron) — 2026-12-16
+
+- **Yêu cầu (chủ sở hữu)**: ngủ 15p thì OK, nhưng muốn **khởi động nhanh hơn một tý** sau khi ngủ. Không thêm host/trial mới.
+- **Gỡ**: `.github/workflows/render-keepalive.yml` (cron ping 5p — vùng xám ToS, giờ không cần vì chủ OK ngủ).
+- **Sửa mới**:
+  - `ntc_react/src/application/connection.ts`: thêm `pingHealth(url)` — 1 `GET /health/live` fire-and-forget, swallow lỗi.
+  - `ntc_react/src/app/renderWake.ts` (mới): `primeRenderWake()` — ping khi load + mỗi lần tab `visibilitychange→visible` / `focus`; **không periodic timer** (API được ngủ khi bỏ đi).
+  - `ntc_react/src/main.tsx`: gọi `primeRenderWake()` sau font warmup.
+  - `ntc_aspnet/NTC.API/Program.cs`: trước `app.Run()` mở 1 pooled DB connection (`CanConnectAsync`) để request đầu sau wake không trả phí TCP/TLS + EF pool init; lỗi DB chỉ log.
+- **Ý tưởng**: phần Render **resume nền tảng** (~1p) code không rút ngắn được; trick là **bắt đầu resume sớm nhất có thể** (khi tab visible) để nó **overlap** với thời gian user dùng app thay vì chặn request thật. Pre-warm DB rút ngắn thêm vài giây ở request đầu.
+- **Verify**: `npm run build` ✓; `npm test` 173 passed / 1 skipped (22 files); `dotnet build NTC.Backend.slnf -c Release -warnaserror` ✓ (Build succeeded). Docs: `19-cicd` cập nhật (xoá section keep-alive cron, thêm section pre-wake + pre-warm), worklog.
+
 ## Label picker: bỏ dấu tích (check) — chỉ giữ viền vàng cam — 2026-12-16
 
 - **Yêu cầu (chủ sở hữu)**: trong hộp thoại "Note labels", label đã chọn hiện cả ✓ check lẫn viền vàng cam → thừa. Bỏ check, giữ viền.

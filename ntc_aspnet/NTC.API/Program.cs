@@ -102,5 +102,24 @@ app.MapGet("/health/ready", async (DatabaseContext db, CancellationToken token) 
     try { return await db.Database.CanConnectAsync(token) ? Results.Ok(new { status = "ready" }) : Results.StatusCode(503); }
     catch (Exception) { return Results.StatusCode(503); }
 }).AllowAnonymous();
-app.MapControllers(); app.Run();
+app.MapControllers();
+// Pre-warm the connection pool before serving traffic. Render spins free
+// services down after 15 idle minutes; on the first request after a wake
+// the app otherwise pays the full TCP/TLS open + EF pool init to the
+// Supabase pooler inside that request. Opening one pooled connection at
+// startup makes the first real request after a spin-down measurably faster.
+// A temporary DB outage must not keep the service from booting, so log and
+// continue.
+using (var warmup = app.Services.CreateScope())
+{
+    try
+    {
+        await warmup.ServiceProvider.GetRequiredService<DatabaseContext>().Database.CanConnectAsync();
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogWarning("Post-startup database pre-warm failed; continuing ({Reason})", ex.Message);
+    }
+}
+app.Run();
 public partial class Program { }
