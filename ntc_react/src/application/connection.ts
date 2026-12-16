@@ -159,23 +159,6 @@ export class ServerConnection {
   }
 }
 
-/**
- * Send a single, non-blocking GET /health/live to keep the backend process
- * awake (e.g. Render free tier spins down after 15 min idle) and to pre-wake
- * it the moment the user returns to the tab so their next real request is
- * fast. Silently ignores failures; caller decides cadence.
- */
-export const pingHealth = (url: string) =>
-  fetch(url, {
-    method: "GET",
-    cache: "no-store",
-    credentials: "omit",
-    headers: { Accept: "application/json" },
-    signal: AbortSignal.timeout(3_000),
-  })
-    .then((r) => (r.ok ? r.status : undefined))
-    .catch(() => undefined);
-
 export function healthUrl(apiBase: string) {
   return /^https?:\/\//i.test(apiBase)
     ? new URL("/health/live", apiBase).toString()

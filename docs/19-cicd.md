@@ -4,15 +4,6 @@
 
 Hai workflow tại root `.github/workflows/`, quyền contents:read, actions pin commit SHA, runner Ubuntu, trigger push/PR + workflow_dispatch.
 
-## Render free tier: API ngủ 15p — xử lý không cần ping cron (2026-12-16)
-
-Render **spin-down free web service sau 15 phút không có inbound traffic**; lần request sau trả giá ~1 phút platform wake. Đã thử `render-keepalive.yml` (cron ping mỗi 5p) rồi **gỡ** vì chủ sở hữu OK với việc ngủ; thay bằng 2 mechanism nhẹ, không vi phạm ToS:
-
-1. **Frontend pre-wake** — `ntc_react/src/app/renderWake.ts` + `main.tsx` + `connection.ts` (`pingHealth`): khi load app và mỗi lần tab trở về visible/focus, gửi 1 `GET /health/live` fire-and-forget. Render bắt đầu resume **ngay khi user quay lại tab**, overlap với thời gian user dùng app thay vì chặn request thật. Không có periodic timer → API được ngủ khi bỏ đi.
-2. **Backend boot pre-warm** — `NTC.API/Program.cs`: trước `app.Run()`, mở 1 pooled DB connection (`Database.CanConnectAsync()`) để request đầu tiên sau wake không trả phí TCP/TLS + EF pool init. Lỗi DB tạm thời chỉ log, không chặn boot.
-
-Kết quả: user đang hoạt động → API gần như không ngủ (mỗi action là inbound traffic); bỏ đi >15p → ngủ thoải mái; quay về → wake đã bắt đầu từ khi tab visible. Lưu ý: Render free tier vẫn có thể suspend service bất cứ lúc nào — nếu thường xuyên, pivot sang Oracle A1 ([11](11-setup-cloud.md)).
-
 ## backend.yml — NoteTatCa backend verification (1 check "verify")
 
 Trigger: `ntc_aspnet/**`, `docs/**`, `scripts/**`, `Dockerfile`, `render.yaml`, `deploy/**`, `.dockerignore`, `.config/**`, workflow file.
