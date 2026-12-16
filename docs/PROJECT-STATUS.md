@@ -1,6 +1,8 @@
-# Hiện trạng dự án — 2026-11-10
+# Hiện trạng dự án — 2026-11-10 (audited), CI hiện hành 2026-12-16
 
-Đối chiếu local HEAD 18d8708, working tree và worklog đến 10/11. Đây là nguồn CURRENT thay các snapshot tháng 10/đầu tháng 11; không phải kiểm toán production mới. Thứ tự và phỏng vấn hiện hành ở [CURRENT-PRIORITIES](CURRENT-PRIORITIES.md).
+Đối chiếu local HEAD 18d8708, working tree và worklog đến 10/11; CI state cập nhật 2026-12-16 (commit 51031fc). Đây là nguồn CURRENT thay các snapshot tháng 10/đầu tháng 11; không phải kiểm toán production mới. Thứ tự và phỏng vấn hiện hành ở [CURRENT-PRIORITIES](CURRENT-PRIORITIES.md).
+
+**CI 2026-12-16**: 2 workflow GitHub Actions chạy thật (backend + frontend, 1 check mỗi). Frontend flaky `presetAnchors` (100 webp hash, cold runner > 5s) đã fix (timeout 30s + gộp 1 job); backend fail test `HiddenNotesTests.Hidden_list_filters_by_tag_among_hidden_notes_only` (stale version sau tag PUT, regression từ commit 00e777d) đã fix (re-fetch version). Chờ GitHub CI xanh sau push. Xem [19-cicd](19-cicd.md) và [worklog](worklog.md).
 
 ## Đã có trong source và evidence phát hành
 

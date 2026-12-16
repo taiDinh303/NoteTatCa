@@ -1,15 +1,29 @@
 # 19 — CI/CD
 
-> 2026-10-17 | CURRENT workflow đã tạo; GitHub run/deploy NOT RUN.
+> 2026-12-16 | CURRENT: 2 workflow GitHub Actions chạy thật trên mỗi push; không automatic deploy.
 
-`../.github/workflows/backend.yml` tại root NTC chạy push/PR theo backend/docs/scripts/Docker/filter/tool config và workflow_dispatch. Quyền contents:read; actions pin commit SHA, runner Ubuntu, SDK8, PostgreSQL 17 service dữ liệu giả tách biệt. Không dùng prod secrets/database.
+Hai workflow tại root `.github/workflows/`, quyền contents:read, actions pin commit SHA, runner Ubuntu, trigger push/PR + workflow_dispatch.
 
-Pipeline: restore strict → Release build NTC.Backend.slnf warn-as-error → xUnit HTTP/provider tests + TRX → Python docs links → publish API → Docker build → upload TestResults dù fail. PostgreSQL fixture được cấp loopback admin conn, tự tạo/drop DB tên duy nhất. SQLLocalDB tests skip trên Linux. Artifact openapi export dùng NTC_ARTIFACT_DIR; không upload config local.
+## backend.yml — NoteTatCa backend verification (1 check "verify")
 
-Chạy local đã có evidence ở [06](06-testing.md); chưa push workflow mới nên không ghi GitHub CI xanh. Docker CLI không có ở máy hiện tại nên Docker build chưa được xác minh; CI là cổng kiểm tiếp theo. Không có automatic deploy. render.yaml autoDeployTrigger=off, operator review release/migration rồi mới chọn deploy.
+Trigger: `ntc_aspnet/**`, `docs/**`, `scripts/**`, `Dockerfile`, `render.yaml`, `deploy/**`, `.dockerignore`, `.config/**`, workflow file.
+Pipeline: setup dotnet 8 → `dotnet tool restore` → `restore ntc_aspnet/NTC.Backend.slnf -warnaserror` → `build Release -warnaserror` → `dotnet test NTC.Tests -c Release` (xUnit, TRX; PostgreSQL 17 service container loopback, tự tạo/drop DB; SQL LocalDB skip trên Linux) → `python3 scripts/verify_docs.py` (kiểm H1/placeholder/JSON link trong docs) → `Test-CloudEnvironmentExport.ps1` + `Test-ProductionConfiguration.ps1` (cấu hình tổng hợp, không chạm DB thật) → `docker build` → upload `TestResults/` dù fail.
+Lưu ý: bước xUnit là cổng chặn — nếu có test integration fail (ví dụ optimistic version của hidden-note), cả check fail dù Docker/docs pass.
 
-Khi sửa contract: export Swagger → regenerate scripts/update_api_inventory.py → cập nhật root docs duy nhất → check diff. Frontend workflow riêng frontend.yml đã thêm type/lint/unit/build/Chromium E2E và fixture .NET/SQLite; GitHub run chưa thực hiện. Preview/staging/prod tách DB và credentials. Không chạy migration phá dữ liệu trong PR workflow.
+## frontend.yml — NoteTatCa frontend verification (1 check "verify")
+
+Trigger: `ntc_react/**`, `ntc_aspnet/**`, `tools/FrontendFixture/**`, workflow file.
+Một job duy nhất (đã bỏ matrix 4-shard cũ): setup node 24 + dotnet 8 (fixture .NET) → `npm ci` → `typecheck` → `lint --max-warnings 0` → `npm test` (Vitest toàn bộ) → `build` → `playwright install chromium` → `npm run test:e2e` (serial `workers:1` vì dùng chung 1 fixture .NET/SQLite; không shard). Timeout 60 phút. Upload `playwright-report/`, `test-results/`, `artifacts/frontend/` dù fail.
+Lịch sử: trước 2026-12-16 dùng matrix `shard: [1,2,3,4]` tạo 4 check song song (mỗi shard chạy toàn bộ unit test + 1/4 e2e) → flaky `presetAnchors` (100 webp + SHA-256, ~5s > default 5000ms) khiến cả 4 fail cùng bước `npm test`. Đã gộp về 1 job + tăng timeout test lên 30s.
+
+## Giới hạn và vận hành
+
+- Không automatic deploy: `render.yaml` `autoDeployTrigger: off`; operator review release/migration rồi mới chọn deploy.
+- Vercel deploy riêng (check "Vercel - Deployment has completed") độc lập với 2 workflow trên.
+- Khi sửa API contract: export Swagger → `scripts/update_api_inventory.py` → cập nhật root docs duy nhất → check diff; `verify_docs.py` sẽ chặn commit nếu docs có link hỏng/template chưa resolve.
+- Không chạy migration phá dữ liệu trong PR workflow; fixture dùng DB tổng hợp loopback.
+- Chạy local đã có evidence ở [06](06-testing.md) và [worklog](worklog.md); CI xanh là cổng xác nhận cuối trước khi coi pipeline ổn định.
 
 ## Sau khi chuyển Git root
 
-Workflow trigger ntc_aspnet/**, docs/**, scripts/** và root tool/Docker/workflow files. Restore/build/test/publish dùng ntc_aspnet/ prefix từ root; dotnet tool restore đọc .config ở root, artifacts/TestResults dùng đường dẫn root. Dockerfile build ntc_aspnet/NTC.API; .dockerignore loại ntc_aspnet/NTC.Tests, frontend/react và nested artifacts/config local. render.yaml giữ Docker context root. Chỉ kiểm source/local build/test trong task; chưa có Docker CLI hoặc GitHub run để xác nhận pipeline thật.
+Workflow trigger dùng prefix `ntc_aspnet/` cho project .NET, chạy từ root NTC. `dotnet tool restore` đọc `.config/dotnet-tools.json` ở root; artifacts/TestResults dùng đường dẫn root. `Dockerfile` build `ntc_aspnet/NTC.API` (context root); `.dockerignore` loại `ntc_aspnet/NTC.Tests`, frontend, nested artifacts/config local. `render.yaml` giữ Docker context root. Frontend fixture `tools/FrontendFixture` build bằng dotnet tại CI (không cần docker).

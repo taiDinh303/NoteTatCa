@@ -13,11 +13,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: ntc_react
@@ -37,13 +33,15 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
+      # Single job + one shared .NET fixture → keep workers:1 (serial, config default)
+      # so __fixture/reset state is never clobbered by a concurrent worker.
+      - run: npm run test:e2e
         env:
           CI: "true"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: frontend-verification-${{ matrix.shard }}
+          name: frontend-verification
           path: |
             ntc_react/playwright-report/
             ntc_react/test-results/

@@ -70,7 +70,11 @@ public sealed class HiddenNotesTests {
   // 1) hidden note carrying the label.
   var hidden=await ApiFactory.Note(owner,"Hidden with label");
   await ApiFactory.Data(await owner.PutAsJsonAsync<object?>($"/api/v1/notes/{hidden.GetProperty("id").GetGuid()}/tags/{tag}",null));
-  await ApiFactory.Data(await owner.PatchAsJsonAsync($"/api/v1/hidden-notes/{hidden.GetProperty("id").GetGuid()}/visibility",new{hidden=true,version=hidden.GetProperty("version").GetGuid()}));
+  // The tag PUT bumps the note's optimistic version (DatabaseContext saves a new
+  // Version GUID on every Update), so the creation-time version is stale at the
+  // visibility PATCH. Re-read the note to get the current version.
+  var hiddenFresh=await ApiFactory.Data(await owner.GetAsync($"/api/v1/notes/{hidden.GetProperty("id").GetGuid()}"));
+  await ApiFactory.Data(await owner.PatchAsJsonAsync($"/api/v1/hidden-notes/{hidden.GetProperty("id").GetGuid()}/visibility",new{hidden=true,version=hiddenFresh.GetProperty("version").GetGuid()}));
   // 2) visible note carrying the same label — must not appear in the hidden tag list.
   var plain=await ApiFactory.Note(owner,"Visible with label");
   await ApiFactory.Data(await owner.PutAsJsonAsync<object?>($"/api/v1/notes/{plain.GetProperty("id").GetGuid()}/tags/{tag}",null));

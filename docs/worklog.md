@@ -1,3 +1,20 @@
+## CI: gộp 4 check frontend → 1 + fix test flaky + fix backend test stale version — 2026-12-16
+
+- **Yêu cầu (chủ sở hữu)**: 5 GitHub Actions failing (4 frontend verify + 1 backend verify), muốn "fix triệt để + để thành 1 frontend verification".
+
+- **Chẩn đoán gốc (từ CI log thật)**:
+  - Frontend (4 check): `presetAnchors.test.ts` #1 đọc + SHA-256 100 file webp (~50 MB) đồng bộ; cold CI runner ~5.3s > default vitest timeout 5000ms → flaky fail tại bước `npm test`. Matrix `shard:[1,2,3,4]` → 4 check song song cùng fail.
+  - Backend (1 check): test `HiddenNotesTests.Hidden_list_filters_by_tag_among_hidden_notes_only` fail tại `PATCH visibility` — test capture `version` lúc create note, nhưng tag `PUT` đã bump version mới (DatabaseContext line 213) → `RequireVersion` 409. Regression từ commit `00e777d` (feat: bulk label, Dec 8) thêm `UpdateAsync(note)` vào tag endpoint.
+
+- **Sửa**:
+  - `ntc_react/src/features/mascot/presetAnchors.test.ts`: thêm timeout `30_000` cho test #1 (100 webp read + hash).
+  - `.github/workflows/frontend.yml`: bỏ matrix 4-shard, 1 job duy nhất; e2e chạy serial `workers:1` (shared fixture .NET/SQLite, không clobber state); timeout 60 phút; artifact `frontend-verification`.
+  - `ntc_aspnet/NTC.Tests/Integration/HiddenNotesTests.cs`: re-fetch note sau tag PUT để lấy version mới trước khi PATCH visibility.
+  - `docs/19-cicd.md`: cập nhật mô tả 2 workflow (1 check backend, 1 check frontend, không shard).
+  - `docs/AI-START-PROMPT.md`: fix path cũ `D:\My Project\NTC` → `D:\My Projects\NoteTatCa`, cập nhật danh sách file đọc.
+
+- **Kiểm tra local**: `vite build` PASS; `npm test` 3/3 green (171 passed / 1 skipped); backend test chưa chạy (không có dotnet local); docs validator `verify_docs.py` port node: 62 files, 275 links, 0 errors. Chờ GitHub CI xanh sau push.
+
 ## Editor mobile: footer 1 hàng như PC + tiêu đề kéo ngang + font không flash — 2026-12-15
 
 - **Yêu cầu (chủ sở hữu, 3 ảnh điện thoại + 2 ảnh PC làm chuẩn)**:
@@ -18,6 +35,7 @@
     - Thêm `document.fonts.load("400/700 'Manrope Variable'")` và `("400/600 'DM Sans Variable'")` ngay sau `initializeLanguage()` để pre-fetch font woff2 vào cache trước khi mở modal → giảm flash FOUT.
 
 - **Kiểm tra**: `vite build` PASS (11s, chunk NoteEditor ~697 KB không đổi). Vitest không chạy được do lỗi undici/Node pre-existing (không liên quan change). Chờ chủ xác nhận bằng mắt trên điện thoại.
+- **Public (2026-12-15 19:46)**: commit `51031fc` (docs/worklog.md, ntc_react/src/main.tsx, ntc_react/src/styles.css) đã push lên `origin main`; xác nhận `git ls-remote origin main` = `51031fc` (khớp local). Chờ Vercel build xong để check web.
 
 ## Editor mobile (lần 4): line footer full-bleed 2 mép, timestamp không bị che, Close không xê dịch, nút "..." không văng — 2026-12-10
 
