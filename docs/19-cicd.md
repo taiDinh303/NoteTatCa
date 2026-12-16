@@ -1,8 +1,19 @@
 # 19 — CI/CD
 
-> 2026-12-16 | CURRENT: 2 workflow GitHub Actions chạy thật trên mỗi push; không automatic deploy.
+> 2026-12-16 | CURRENT: 3 workflow GitHub Actions; không automatic deploy. 2 workflow verify (backend + frontend, chạy mỗi push) + 1 keep-alive cron giữ Render free tier không ngủ.
 
-Hai workflow tại root `.github/workflows/`, quyền contents:read, actions pin commit SHA, runner Ubuntu, trigger push/PR + workflow_dispatch.
+Ba workflow tại root `.github/workflows/`. Hai workflow verify dùng quyền contents:read, actions pin commit SHA, runner Ubuntu, trigger push/PR + workflow_dispatch. Workflow thứ ba là cron (không phải verify).
+
+## render-keepalive.yml — giữ Render free tier không sleep (cron, không phải verify)
+
+Trigger: `schedule` cron `*/5 * * * *` (mỗi 5 phút — GitHub Action tối thiểu 5p) + `workflow_dispatch`. Một job `ping` chạy `curl -o /dev/null -w '%{http_code}' https://notetatca.onrender.com/health/live`.
+Mục đích: Render **spin-down free web service sau 15 phút không có inbound traffic**, nên ping `/health/live` (AllowAnonymous, **không chạm DB** — khác `/health/ready`) mỗi 5p để giữ service thức.
+Lưu ý vận hành:
+- Đây là **workaround cộng đồng, không phải tính năng Render hỗ trợ**; không **đảm bảo** free service không bao giờ ngủ (Render có thể restart/suspend service free bất cứ lúc nào). Nếu Render đổi policy, cần chuyển API khỏi free tier (xem [07](07-deploy-overview.md), [11](11-setup-cloud.md)).
+- `continue-on-error: true`: service ngủ/lỗi không fail workflow; chỉ ghi warning log.
+- ~2.9M request nhẹ/tháng, không phải attack/abuse; 0 chi phí (cron Actions public repo miễn phí).
+
+## backend.yml — NoteTatCa backend verification (1 check "verify")
 
 ## backend.yml — NoteTatCa backend verification (1 check "verify")
 

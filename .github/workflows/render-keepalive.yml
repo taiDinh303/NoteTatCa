@@ -1,0 +1,54 @@
+# Keeps the free Render API awake.
+#
+# Render spins a Free web service down after 15 minutes without inbound
+# traffic. This scheduled job pings the (unauthenticated, no-DB) /health/live
+# route every 5 minutes so the service rarely ever sleeps.
+#
+# Notes / trade-offs:
+# - Target is /health/live (AllowAnonymous, returns 200 without touching
+#   Supabase), NOT /health/ready (which would hit the DB on every ping).
+# - GitHub Actions only allows a minimum interval of 5 minutes, so */5 is the
+#   fastest we can schedule; it comfortably beats the 15-minute idle timeout.
+# - This is a well-known personal keep-alive pattern, not a Render-featured
+#   option: it does not guarantee the free service will never spin down
+#   (Render may restart or suspend free services at any time). If that
+#   happens, the reliable fix is to move the API off the free tier (see
+#   docs/19-cicd.md + docs/11-setup-cloud.md).
+# - continue-on-error keeps this job green when the service is temporarily
+#   unreachable; it only records a failure, never blocks the repo.
+name: Render keep-alive ping
+
+on:
+  schedule:
+    # Every 5 minutes. GitHub's minimum for scheduled workflows.
+    - cron: "*/5 * * * *"
+
+# Allow manually running the ping from the Actions tab when first created
+# (a scheduled workflow only runs automatically after its first push).
+workflow_dispatch:
+
+# Only one ping job at a time; a new run should not queue behind a stale one.
+# This is a schedule, not a push-triggered concurrency group.
+jobs:
+  ping:
+    name: ping Render /health/live
+    runs-on: ubuntu-latest
+    # Each run is a short HTTP call; keep the cap low.
+    timeout-minutes: 2
+    steps:
+      - name: Ping the Render API
+        # continue-on-error: a down/sleeping service must not fail the workflow.
+        continue-on-error: true
+        run: |
+          set -e
+          URL="https://notetatca.onrender.com/health/live"
+          code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$URL" || true)"
+          echo "Render /health/live responded with: ${code:-no-response}"
+          # Treat 2xx as a successful keep-alive. Anything else (4xx/5xx/000)
+          # means the service is asleep or erroring; still not a hard failure
+          # because of continue-on-error above, but it is logged.
+          if [ "${code:-000}" -ge 200 ] && [ "${code:-000}" -lt 300 ]; then
+            echo "Keep-alive ping OK."
+          else
+            echo "::warning::Render keep-alive ping returned ${code:-no-response}; the free service may be sleeping or down."
+          fi

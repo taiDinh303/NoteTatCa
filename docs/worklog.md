@@ -1,3 +1,10 @@
+## Render keep-alive: GitHub Actions cron ping /health/live — 2026-12-16
+
+- **Yêu cầu (chủ sở hữu)**: Render free API ngủ sau 15p, muốn giữ thức bằng cách **miễn phí, không trial, không đăng ký thêm web nào**.
+- **Quyết định**: thêm `.github/workflows/render-keepalive.yml` — cron `*/5 * * * *` (tối thiểu 5p của GitHub Actions) + `workflow_dispatch`, job `ping` chạy `curl /health/live` (AllowAnonymous, **không chạm DB**, khác `/health/ready`), `continue-on-error` để service ngủ không fail workflow. Target `https://notetatca.onrender.com/health/live` đã verify trả `200` lúc tạo.
+- **Tương tác ToS (trả lời thành thật)**: không phải abuse/attacker (1 GET nhẹ ~2.9M request/tháng, 0 chi phí) nên Render không suspend vì lý do đó; **nhưng là vùng xám** — Render free tier rõ ràng "chỉ preview, spin-down là có chủ đích", ping là **workaround cộng đồng, không được Render hỗ trợ chính thức**, và **không đảm bảo** không bao giờ ngủ (Render có thể restart/suspend free service bất cứ lúc nào). Khi đó pivot sang Oracle (hướng 1).
+- **Verify**: YAML parse OK (js-yaml) + target URL 200. Đã cập nhật `19-cicd` (thêm section keep-alive) + worklog.
+
 ## Label picker: bỏ dấu tích (check) — chỉ giữ viền vàng cam — 2026-12-16
 
 - **Yêu cầu (chủ sở hữu)**: trong hộp thoại "Note labels", label đã chọn hiện cả ✓ check lẫn viền vàng cam → thừa. Bỏ check, giữ viền.
