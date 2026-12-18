@@ -1,3 +1,18 @@
+## Northflank: thêm service mới làm primary API host (Render giữ làm backup) — 2026-12-18
+
+- **Yêu cầu (chủ sở hữu)**: chuyển primary API host sang Northflank (free, không sleep), giữ Render như backup.
+- **Northflank service**: `taidinh303` trong project `default`, region US-Central, `nf-compute-20` (0.2 vCPU / 512 MB), Dockerfile build từ `tailDinh303/NoteTatCa` main branch.
+- **URL live**: `https://p01--taidinh303--kzq8l7845fxq.code.run`
+- **Health check**: `/health/ready` → `{"status":"ready"}` ✅ (verify trực tiếp browser, 2026-12-18 18:34 +07:00)
+- **Config repo cập nhật**:
+  - `deploy/project.json`: `apiBaseUrl` → Northflank; thêm `apiBaseUrlBackup`, `northflankServiceId`, `northflankUrl`, `renderApiBaseUrl`
+  - `deploy/vercel.env.example`: `VITE_API_BASE_URL` → Northflank URL
+  - `ntc_react/vercel.json`: CSP `connect-src` thêm cả Northflank lẫn Render URL
+  - `docs/RENDER-VERCEL-SETUP.md`: ghi Northflank primary, Render backup
+- **Vercel env (cần chủ update thủ công)**: `VITE_API_BASE_URL` = `https://p01--taidinh303--kzq8l7845fxq.code.run/api/v1` (Production). Deploy lại Vercel sau khi đổi.
+- **Render**: không sửa, giữ nguyên `https://notetatca.onrender.com/api/v1` (backup, vẫn ngủ 15p).
+- **Supabase DB**: không thay đổi, cả Render lẫn Northflank cùng nối `aws-0-ap-northeast-1.pooler.supabase.com`.
+
 ## Label picker: bỏ dấu tích (check) — chỉ giữ viền vàng cam — 2026-12-16
 
 - **Yêu cầu (chủ sở hữu)**: trong hộp thoại "Note labels", label đã chọn hiện cả ✓ check lẫn viền vàng cam → thừa. Bỏ check, giữ viền.
