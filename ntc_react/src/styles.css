@@ -5809,7 +5809,7 @@ body:has(.note-tool-popover) .note-editor-modal .content-zoom-viewport { overflo
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    padding: 6px var(--note-chrome-inset) calc(6px + env(safe-area-inset-bottom, 0px));
   }
   .note-editor-modal .editor-footer.note-view-footer .note-view-timestamp {
     flex: 0 1 auto;
@@ -5831,12 +5831,12 @@ body:has(.note-tool-popover) .note-editor-modal .content-zoom-viewport { overflo
   }
   .note-editor-modal .editor-footer:not(.note-view-footer) > .editor-tools {
     width: 100%;
-    padding: 6px 8px;
+    padding: 6px var(--note-chrome-inset);
   }
   .note-editor-modal .editor-footer:not(.note-view-footer) > .row-actions {
     width: 100%;
     box-sizing: border-box;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    padding: 6px var(--note-chrome-inset) calc(6px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--border);
     justify-content: flex-end;
     flex-wrap: nowrap;
