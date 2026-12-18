@@ -1,3 +1,11 @@
+## Mobile note editor: căn lề footer (Edited · / Edit / Close) trùng title — 2026-12-18
+
+- **Yêu cầu (chủ sở hữu)**: trên điện thoại, footer "Edited · 12/16" + nút Edit/Close lệch trái so với tiêu đề và nội dung; muốn căn dọc giống trên PC (hình 2).
+- **Gốc**: media block mobile (`max-width:800px`/landscape) trong `ntc_react/src/styles.css` hardcode padding ngang footer là `8px` trong khi title/content dùng `--note-chrome-inset` (19px trên màn <480px) → footer lòi ra bên trái.
+- **Sửa**: thay `8px` → `var(--note-chrome-inset)` cho `.note-view-footer` (view mode, 1 dòng) và `.editor-tools` + `.row-actions` (edit mode, 2 dòng) trong block mobile. Divider full-width vẫn giữ.
+- **Verify**: `npm run build` ✓ 10.76s, 0 error.
+- **Push**: commit `f5edfe3` lên main. Northflank build lại tự động (CD từ main).
+
 ## Northflank: thêm service mới làm primary API host (Render giữ làm backup) — 2026-12-18
 
 - **Yêu cầu (chủ sở hữu)**: chuyển primary API host sang Northflank (free, không sleep), giữ Render như backup.
