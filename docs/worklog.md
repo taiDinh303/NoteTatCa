@@ -1,3 +1,15 @@
+## Settings: language flags + nav icons — 2026-12-23
+
+- **Yêu cầu (chủ sở hữu)**: thêm cờ quốc gia cạnh tên ngôn ngữ trong Settings → Preferences → Language (giống trang landing); thêm icon cho mỗi mục nav Settings để dễ nhận diện.
+- **Sửa**:
+  - `ntc_react/src/features/public/PublicPages.tsx`: export `LanguageFlag`.
+  - `ntc_react/src/features/settings/PreferencesPage.tsx`: import `LanguageFlag`, render trước `<span>{name}</span>` trong language-option.
+  - `ntc_react/src/features/settings/settingsLinks.ts`: thêm icon lucide cho mỗi item (User, ShieldCheck, Palette, Languages, EyeOff, Monitor).
+  - `ntc_react/src/features/settings/SettingsNav.tsx`: render `<Icon size={16}/>` trước label.
+  - `ntc_react/src/features/settings/preferences.css`: `.language-option .language-flag { flex-shrink: 0; }`.
+- **Verify**: build ✓ 6.34s; tests 150/150 ✓ (4 unhandled vitest-pool errors pre-existing, không liên quan).
+- **Push**: commit `ab72ef4` → main.
+
 ## Avatar: thêm "Change avatar" vào menu tài khoản (PC + mobile) + Quick-Ref docs — 2026-12-23
 
 - **Yêu cầu (chủ sở hữu)**: thêm nút đổi avatar ngay trong menu account ở thanh top-right (vị trí danh sách), không phải vào Settings → Profile.
