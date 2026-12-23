@@ -7,6 +7,7 @@ start. On every new session and before any code/docs change, read in order:
 1. `docs/worklog.md` — latest entry (what just happened, what's open)
 2. `docs/PROJECT-STATUS.md` — current state + open items
 3. `docs/00-README.md`, `docs/01-plan.md`, `docs/CURRENT-PRIORITIES.md`
+4. `docs/QUICK-REF.md` — test filters, hot files, deploy URLs, agent tooling tips
 4. the deep doc(s) for the area being touched (e.g. `15-api-contract`,
    `06-testing`, `BACKEND-IMPLEMENTATION`, `19-cicd`).
 Do NOT re-derive project state from code alone; docs are the source of
@@ -39,3 +40,4 @@ confirmed decisions. Record the read + any doc updates in the worklog entry.
   Preserve Git history, working changes and local configuration when reorganizing files.
 
 - Configuration changes follow docs/CONFIGURATION-STANDARD.md and deploy/project.json. Keep safe Production JSON separate from local secrets; maintain configuration checks and update worklog with actual verification.
+- Agent tooling: for files > 500 lines prefer `analyze` (tree-sitter) or shell `node -e` with explicit line ranges; the `read` tool returns the file start even when a line offset is given. `findstr` in cmd exits 1 on no-match — that is not an error. See docs/QUICK-REF.md.

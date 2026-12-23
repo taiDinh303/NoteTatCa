@@ -1,8 +1,9 @@
 import { useMobileLayout } from "../shared/useMobileLayout";
 import { t as tr, useLanguage } from "../shared/i18n";
-import { useRef, useSyncExternalStore, Fragment } from "react";
+import { useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
+  Camera,
   LockKeyhole,
   LogOut,
   Settings,
@@ -15,7 +16,13 @@ import {
   auth,
   offline,
   guest,
+  account,
+  cache,
+  workspace,
 } from "./runtime";
+import { AvatarCropDialog } from "../features/settings/ProfileMedia";
+import type { Me } from "../domain/models";
+import { toast } from "sonner";
 import { settingsPath, isAdministrator } from "../application/access";
 import { requestVaultChangeLock } from "../features/hidden/vaultRuntime";
 import { useAuth, useMe } from "../shared/hooks";
@@ -27,6 +34,8 @@ export function ShellAccountMenu({
   onNavigate,
 }: { onNavigate?: () => void } = {}) {
   useLanguage();
+  const [avatarOpen, setAvatarOpen] = useState(false);
+  const [avatarSource, setAvatarSource] = useState("");
   const state = useAuth();
   const mobile = useMobileLayout();
   const syncState = useSyncExternalStore(
@@ -54,6 +63,23 @@ export function ShellAccountMenu({
     state.session?.givenName ||
     state.session?.userName ||
     tr("Your account");
+  const handleAvatarChange = async (value: string) => {
+    if (!me.data) return;
+    const meData = me.data;
+    const profileKey = workspace.key("me");
+    const currentOwner = () => auth.getSnapshot().session?.userId === meData.account.id;
+    if (!currentOwner()) return;
+    let profile = meData.profile;
+    if (!profile) {
+      profile = await account.profile({ givenName: meData.account.userName.slice(0, 25) }, false);
+      if (!currentOwner()) return;
+      cache.setQueryData<Me>(profileKey, { ...meData, profile });
+    }
+    const saved = await account.profile({ version: profile!.version, picture: value || null }, true);
+    if (!currentOwner()) return;
+    cache.setQueryData<Me>(profileKey, current => current ? { ...current, profile: saved } : { ...meData, profile: saved });
+    toast.success(tr("Profile updated"));
+  };
   return (
     <>
       {!guestMode && !isAdministrator(state.session) ? (
@@ -120,6 +146,15 @@ export function ShellAccountMenu({
           ...(!guestMode
             ? [
                 {
+                  label: tr("Change avatar"),
+                  icon: Camera,
+                  action: () => {
+                    setAvatarSource(me.data?.profile?.picture ?? "");
+                    setAvatarOpen(true);
+                    onNavigate?.();
+                  },
+                },
+                {
                   label: tr("Appearance"),
                   icon: Palette,
                   action: () => navigateTo(appearancePath),
@@ -153,6 +188,14 @@ export function ShellAccountMenu({
           />
         </button>
       </ActionMenu>
+      <AvatarCropDialog
+        picture={avatarSource}
+        onChange={handleAvatarChange}
+        onError={(err) => { toast.error(err instanceof Error ? err.message : tr("Could not update avatar.")); }}
+        onBusy={() => {}}
+        open={avatarOpen}
+        onOpenChange={setAvatarOpen}
+      />
     </>
   );
 }

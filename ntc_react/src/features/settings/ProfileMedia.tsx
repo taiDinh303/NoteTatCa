@@ -2,23 +2,22 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { t as tr } from "../../shared/i18n";
 import { Button, Modal, ErrorBanner } from "../../shared/ui";
-export function AvatarPicker({
+export function AvatarCropDialog({
   picture,
   onChange,
   onError,
   onBusy,
-  disabled,
-  children,
+  open,
+  onOpenChange,
 }: {
   picture: string;
   onChange: (value: string) => Promise<void>;
   onError: (error: unknown) => void;
   onBusy: (busy: boolean) => void;
-  disabled: boolean;
-  children?: ReactNode;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false),
-    [source, setSource] = useState(picture),
+  const [source, setSource] = useState(picture),
     [zoom, setZoom] = useState(1),
     [position, setPosition] = useState({ x: 0, y: 0 }),
     [size, setSize] = useState({ w: 240, h: 240 }),
@@ -37,7 +36,7 @@ export function AvatarPicker({
     try {
       await onChange(value);
       onError(undefined);
-      setOpen(false);
+      onOpenChange(false);
     } catch (error) { setError(error); }
     finally { setSaving(false); onBusy(false); }
   };
@@ -45,25 +44,8 @@ export function AvatarPicker({
     setZoom(1);
     setPosition({ x: 0, y: 0 });
   };
-  return (
-    <>
-      <button
-        type="button"
-        className="avatar-edit-trigger"
-        aria-label={tr("Edit avatar")}
-        disabled={disabled}
-        onClick={() => {
-          setSource(picture);
-          setReady(false);
-          reset();
-          setError(undefined);
-          setOpen(true);
-        }}
-      >
-        {children}
-      </button>
-      {open && (
-        <Modal open title={tr("Edit avatar")} onClose={() => { if (!saving) setOpen(false); }}>
+  return open ? (
+        <Modal open title={tr("Edit avatar")} onClose={() => { if (!saving) onOpenChange(false); }}>
           <div className="modal-body">
             <ErrorBanner error={error} />
             <div
@@ -239,7 +221,7 @@ export function AvatarPicker({
             </div>
           </div>
           <div className="modal-footer">
-            <Button variant="secondary" disabled={saving} onClick={() => setOpen(false)}>
+            <Button variant="secondary" disabled={saving} onClick={() => onOpenChange(false)}>
               {tr("Cancel")}
             </Button>
             <Button
@@ -274,7 +256,47 @@ export function AvatarPicker({
             </Button>
           </div>
         </Modal>
-      )}
+  ) : null;
+}
+export function AvatarPicker({
+  picture,
+  onChange,
+  onError,
+  onBusy,
+  disabled,
+  children,
+}: {
+  picture: string;
+  onChange: (value: string) => Promise<void>;
+  onError: (error: unknown) => void;
+  onBusy: (busy: boolean) => void;
+  disabled: boolean;
+  children?: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const [source, setSource] = useState(picture);
+  return (
+    <>
+      <button
+        type="button"
+        className="avatar-edit-trigger"
+        aria-label={tr("Edit avatar")}
+        disabled={disabled}
+        onClick={() => {
+          setSource(picture);
+          setOpen(true);
+        }}
+      >
+        {children}
+      </button>
+      <AvatarCropDialog
+        picture={source}
+        onChange={onChange}
+        onError={onError}
+        onBusy={onBusy}
+        open={open}
+        onOpenChange={setOpen}
+      />
     </>
   );
 }

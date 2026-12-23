@@ -1,3 +1,17 @@
+## Avatar: thêm "Change avatar" vào menu tài khoản (PC + mobile) + Quick-Ref docs — 2026-12-23
+
+- **Yêu cầu (chủ sở hữu)**: thêm nút đổi avatar ngay trong menu account ở thanh top-right (vị trí danh sách), không phải vào Settings → Profile.
+- **Sửa**:
+  - `ntc_react/src/features/settings/ProfileMedia.tsx`: tách `AvatarCropDialog` (controlled, nhận `open`/`onOpenChange`) từ `AvatarPicker`. `AvatarPicker` giờ wrap dialog, dùng `useState` nội bộ.
+  - `ntc_react/src/app/ShellControls.tsx`: thêm item "Change avatar" (icon `Camera`) vào `ActionMenu` items. Render `AvatarCropDialog` khi `avatarOpen`. Callback `handleAvatarChange` gọi `account.profile()` + `cache.setQueryData` như trong SettingsPage.
+  - `ntc_react/src/shared/messages.ts`: thêm key `"Could not update avatar."`.
+- **Verify**: `npm run build` ✓ 13.10s; `npm test` 171/171 ✓; `npm run lint` 0 issues.
+- **Docs (agent auto-orientation)**:
+  - Tạo `docs/QUICK-REF.md` (test filters, hot files, deploy URLs, agent tooling tips).
+  - Cập nhật `AGENTS.md`: auto-read step 4 = `docs/QUICK-REF.md`; thêm bullet "Agent tooling" (analyze for >500 lines, findstr exit 1, node -e workaround).
+  - Cập nhật `docs/AGENTS.md`: thêm bước 4 + tip tooling.
+- **Push**: commit sau lint ✓.
+
 ## Mobile note editor: căn lề footer (Edited · / Edit / Close) trùng title — 2026-12-18
 
 - **Yêu cầu (chủ sở hữu)**: trên điện thoại, footer "Edited · 12/16" + nút Edit/Close lệch trái so với tiêu đề và nội dung; muốn căn dọc giống trên PC (hình 2).

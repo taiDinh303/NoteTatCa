@@ -2788,6 +2788,7 @@ export const messages: Record<string, readonly [string, string, string]> = {
   ],
   "Choose avatar": ["Chọn ảnh đại diện", "选择头像", "アバターを選択"],
   "Change avatar": ["Đổi ảnh đại diện", "更换头像", "アバターを変更"],
+  "Could not update avatar.": ["Không thể cập nhật ảnh đại diện.", "无法更新头像。", "アバターを更新できませんでした。"],
   "Remove avatar": ["Xóa ảnh đại diện", "移除头像", "アバターを削除"],
   "Remove avatar?": ["Xóa ảnh đại diện?", "移除头像？", "アバターを削除しますか？"],
   "Your avatar will be removed when you save your profile.": ["Ảnh đại diện sẽ được xóa khi bạn lưu hồ sơ.", "保存个人资料后将移除头像。", "プロフィールを保存するとアバターが削除されます。"],
