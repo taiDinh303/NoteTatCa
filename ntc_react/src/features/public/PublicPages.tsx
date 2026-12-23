@@ -27,7 +27,7 @@ import { ActionMenu, Avatar, IconButton, Logo, Spinner } from "../../shared/ui";
 import { useTheme } from "../../shared/useTheme";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 
-function LanguageFlag({ code }: { code: Language }) {
+export function LanguageFlag({ code }: { code: Language }) {
   return (
     <svg viewBox="0 0 30 20" aria-hidden="true" className="language-flag">
       <rect width="30" height="20" fill={code === "en" ? "#18346a" : code === "ja" ? "#fff" : "#da251d"} />

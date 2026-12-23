@@ -94,6 +94,9 @@ a.preferences-row:hover {
   margin-left: auto;
   accent-color: var(--accent);
 }
+.language-option .language-flag {
+  flex-shrink: 0;
+}
 .privacy-sections {
   display: grid;
   gap: 16px;

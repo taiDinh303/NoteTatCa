@@ -12,6 +12,7 @@ import {
 import PrivacySettings from "./PrivacySettings";
 import { useDisplayZoom } from "../../shared/displayZoom";
 import { Minus, Plus, RotateCcw } from "lucide-react";
+import { LanguageFlag } from "../public/PublicPages";
 import "./preferences.css";
 import { MascotSettings } from "../mascot/MascotSettings";
 import { useDesktopMascots } from "../mascot/desktopMascots";
@@ -44,6 +45,7 @@ export default function PreferencesPage({
           <legend className="sr-only">{tr("App language")}</legend>
           {languages.map(({ code, name }) => (
             <label key={code} className="preferences-row language-option">
+              <LanguageFlag code={code} />
               <span lang={code}>{name}</span>
               <input
                 type="radio"

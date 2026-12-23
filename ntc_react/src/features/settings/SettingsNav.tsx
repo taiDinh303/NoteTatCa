@@ -16,9 +16,10 @@ export function SettingsNav({ base }: { base: string }) {
   }, [pathname]);
   return (
     <nav ref={nav} className="settings-tabs" aria-label={tr("Settings")}>
-      {settingsLinks(base).map(([to, label]) => (
+      {settingsLinks(base).map(([to, label, Icon]) => (
         <NavLink key={to} to={to} onPointerEnter={warmSettings} onFocus={warmSettings}>
-          {tr(label)}
+          <Icon size={16} aria-hidden="true" />
+          <span>{tr(label)}</span>
         </NavLink>
       ))}
     </nav>
