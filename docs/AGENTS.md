@@ -6,7 +6,7 @@
 
 Root `AGENTS.md` được nạp sẵn mỗi session. Với task nào cũng vậy, trước khi sửa
 code/docs phải đọc: `docs/worklog.md` (mục mới nhất) → `docs/PROJECT-STATUS.md`
-→ `docs/00-README` → doc chuyên sâu của vùng đang chạm. Không tự suy hiện trạng
+→ `docs/00-README` → `docs/QUICK-REF.md` → doc chuyên sâu của vùng đang chạm. Không tự suy hiện trạng
 chỉ từ code; docs là nguồn quyết định đã chốt. Ghi việc đã đọc + cập nhật docs
 vào worklog.
 
