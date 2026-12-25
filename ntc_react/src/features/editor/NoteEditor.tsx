@@ -1,10 +1,7 @@
 import { t as tr, useLanguage, currentLanguage } from "../../shared/i18n";
-import { NoteMascot } from "../mascot/NoteMascot";
 import { noteFullscreenDefault } from "../../shared/noteFullscreen";
 import { noteEditingDefault } from "../../shared/noteEditing";
 import { NoteSurfaceFrame } from "./NoteSurfaceHost";
-import { MascotAnimationSession } from "../mascot/MascotAnimationSession";
-import "../mascot/NoteMascot.css";
 import {
   Suspense,
   useCallback,
@@ -114,9 +111,7 @@ function ZoomSession({ children }: { children: React.ReactNode }) {
     [target, handTarget],
   );
   return (
-    <ContentZoomSession.Provider value={zoom}>
-      <MascotAnimationSession>{children}</MascotAnimationSession>
-    </ContentZoomSession.Provider>
+    <ContentZoomSession.Provider value={zoom}>{children}</ContentZoomSession.Provider>
   );
 }
 function NoteEditorSession({
@@ -622,7 +617,6 @@ function EditorSession({
             : {}),
         }}
       >
-        {!fullscreen ? <NoteMascot size={80} /> : null}
         <div
           className={`editor-heading ${editing ? "" : "note-view-heading"}`}
           style={{

@@ -38,6 +38,26 @@
 body {
   margin: 0;
 }
+/* Synchronized theme transition. useTheme() adds .theme-transitioning to
+   <html> only for the ~320ms window of a light<->dark flip; during that
+   window the entire surface fades to the new palette together (one shared
+   0.3s duration on every element) instead of each element animating at its
+   own pace. The `html.` prefix raises specificity (0,1,1) above the
+   single-class element rules (0,1,0) such as .note-card, so this uniform
+   transition wins without needing !important. The class is transient, so
+   element-specific hover/focus transitions stay in effect outside a flip. */
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    fill 0.3s ease,
+    stroke 0.3s ease,
+    box-shadow 0.3s ease;
+}
 /* Keep the root scroller's vertical scrollbar gutter reserved at all times so
    a dialog's scroll-lock hiding the root scrollbar cannot change the document's
    flow width. This stops the background, cards and sticky topbar from shifting

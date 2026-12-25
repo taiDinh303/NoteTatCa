@@ -36,8 +36,29 @@ function setStored(next: Theme) {
   }
 }
 
+// Every theme flip is wrapped in a short `theme-transitioning` window so the
+// whole surface fades to the new palette together (see styles.css) instead of
+// each element animating at its own pace. A module-scoped timer so repeated
+// flips restart the window rather than stacking timeouts.
+let transitionTimer: number | undefined;
+
+function setResolved(resolvedTheme: "light" | "dark") {
+  const root = document.documentElement;
+  if (root.dataset.theme === resolvedTheme) return;
+  root.classList.add("theme-transitioning");
+  // Register the transition with the current values before the flip so the
+  // browser animates the change instead of jumping instantly.
+  void root.offsetWidth;
+  root.dataset.theme = resolvedTheme;
+  window.clearTimeout(transitionTimer);
+  transitionTimer = window.setTimeout(
+    () => root.classList.remove("theme-transitioning"),
+    320,
+  );
+}
+
 function apply(theme: Theme) {
-  document.documentElement.dataset.theme = resolved(theme);
+  setResolved(resolved(theme));
 }
 
 function subscribe(onChange: () => void) {
@@ -83,7 +104,7 @@ export function useTheme() {
   }, [mode]);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = resolvedTheme;
+    setResolved(resolvedTheme);
   }, [resolvedTheme]);
 
   return {
