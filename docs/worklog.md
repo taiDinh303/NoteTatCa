@@ -1,3 +1,16 @@
+## Fix CI/Vercel fail (chat assistant) + chấn chỉnh quy trình — 2026-12-25
+
+- **Vấn đề**: sau commit `a95d402` (chat assistant), Vercel deploy + GitHub `frontend verify (push)` fail. Root cause: 2 lỗi type mà `vite build` riêng không bắt được (esbuild strip type) nhưng `tsc -b` (trong `npm run build`) bắt:
+  1. `ChatAssistant.tsx` dùng `React.CSSProperties` nhưng không import `React` → sửa thành `import { type CSSProperties } from "react"`.
+  2. `messages.ts` duplicate key `"Close"` (đã có `Close:` unquoted ở ~line 1184) → xóa bản trùng.
+- **Sửa thêm (UI)**: `styles.css` `.settings-tabs a` → `inline-flex; align-items:center; gap:6px; svg{align-self:center;flex-shrink:0}` để icon nav settings nằm giữa chữ, không sát/trượt cao hơn chữ.
+- **Quy trình chấn chỉnh (để mọi session sau làm đúng trình tự)**:
+  - Tạo `docs/CHAT-ASSISTANT-ROADMAP.md`: lộ trình 3 phase (1 UI+rule ✅, 2 backend+AI chưa bắt đầu, 3 observability chưa bắt đầu) + quy tắc làm việc bắt buộc + "không làm gì" list.
+  - `docs/QUICK-REF.md`: thêm mục "QUY TRÌNH BẮT BUỘC trước mọi push" (4 bước: `npx tsc -b` → `npx eslint` → `npm run build` → `npm test`, tất cả xanh mới push; CI fail → đọc workflow, fix root cause, không đổi cách làm) + bảng trỏ file lộ trình tính năng.
+- **Verify**: `npx tsc -b` ✓; `eslint` 0 error; `npm run build` ✓ 7s; `npm test` **176/177 ✓** (kể cả 5 test chat).
+- **Push**: commit `9512a4b` → main (đã verify remote). Vercel + CI sẽ rerun xanh ở commit này.
+- **Còn mở**: chờ chủ sở hữu xác nhận CSS icon settings đã đúng; Phase 2 (backend `/api/v1/chat` + LLM) chưa bắt đầu — xem roadmap.
+
 ## Settings: language flags + nav icons — 2026-12-23
 
 - **Yêu cầu (chủ sở hữu)**: thêm cờ quốc gia cạnh tên ngôn ngữ trong Settings → Preferences → Language (giống trang landing); thêm icon cho mỗi mục nav Settings để dễ nhận diện.

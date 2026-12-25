@@ -31,6 +31,29 @@ D:\dotnet\dotnet.exe build ntc_aspnet\NTC.API\NTC.API.csproj -c Release
 git push origin main
 ```
 
+## QUY TRÌNH BẮT BUỘC trước mọi push (tránh CI/Vercel fail lặp)
+
+`npm run build` = `tsc -b && vite build`. **tsc fail → build fail → Vercel + GitHub
+verify (push) fail.** Vite build riêng có thể vẫn xanh (esbuild strip type) — KHÔNG
+được coi là đủ. Chạy đủ 4 bước, tất cả phải xanh mới được push:
+
+```powershell
+cd ntc_react
+npx tsc -b --pretty false            # 1. typecheck (bắt buộc)
+npx eslint <các file đã sửa>          # 2. lint (0 error)
+npm run build                        # 3. build (tsc + vite)
+npm test                             # 4. full test suite
+```
+
+Nếu CI/Vercel fail SAU khi push: mở `.github/workflows/frontend.yml` đọc step fail →
+fix root cause → commit fix → lặp lại 4 bước. Không đổi cách làm, không thêm task mới.
+
+## Lộ trình tính năng (đọc file chuyên sâu trước khi "tiếp tục")
+
+| Tính năng | File lộ trình | Trạng thái |
+|-----------|---------------|------------|
+| Chat assistant (FAB + rule engine + LLM) | `docs/CHAT-ASSISTANT-ROADMAP.md` | Phase 1 xong; Phase 2 (backend+AI) chưa bắt đầu |
+
 ## Hot files (change often / large)
 
 | File | Lines | Note |
