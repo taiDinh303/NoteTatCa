@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { Send, X } from "lucide-react";
 import {
   mascotPresetSources,
@@ -7,7 +7,9 @@ import {
 import { useAuth } from "../../shared/hooks";
 import { useAccountMascot } from "../mascot/generatedMascot";
 import { t as tr, useLanguage } from "../../shared/i18n";
-import { useChatAssistant } from "./helpAnswers";
+import { useChatAssistant, chatTips } from "./helpAnswers";
+import { MascotPage } from "../mascot/MascotPage";
+import "../mascot/MascotPage.css";
 import "./ChatAssistant.css";
 
 type Message = {
@@ -16,6 +18,9 @@ type Message = {
   text: string;
   link?: { to: string; label: string };
 };
+
+const TIP_INTERVAL = 20_000; // show a tip every 20s
+const TIP_DURATION = 6_000; // keep it visible for 6s
 
 export function ChatAssistant() {
   useLanguage();
@@ -30,11 +35,28 @@ export function ChatAssistant() {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
+  const [tip, setTip] = useState<string | null>(null);
+  const [tipVisible, setTipVisible] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const idRef = useRef(0);
 
-  // Auto-scroll to the bottom when the message list grows.
+  // Determine sprite sources (same logic as NoteMascot)
+  const preset =
+    character === "custom" || character === "generated" ? "bunny" : character;
+  const sources = mascotPresetSources(
+    preset as Parameters<typeof mascotPresetSources>[0],
+  );
+  const directions =
+    character === "generated" && generated
+      ? generated.directions
+      : sources.directions;
+  const reactions =
+    character === "generated" && generated
+      ? generated.reactions
+      : sources.reactions;
+
+  // Auto-scroll
   useEffect(() => {
     bodyRef.current?.scrollTo({
       top: bodyRef.current.scrollHeight,
@@ -42,12 +64,12 @@ export function ChatAssistant() {
     });
   }, [messages]);
 
-  // Focus the input when the panel opens.
+  // Focus input when panel opens
   useEffect(() => {
     if (open) inputRef.current?.focus();
   }, [open]);
 
-  // Escape closes the panel.
+  // Escape closes
   useEffect(() => {
     if (!open) return;
     function onKey(event: KeyboardEvent) {
@@ -55,6 +77,37 @@ export function ChatAssistant() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  // Periodic speech-bubble tips. The bubble only renders while the panel is
+  // closed and a tip is active, so opening the panel simply hides it — no
+  // state reset needed here. Timers are cleared on cleanup.
+  useEffect(() => {
+    if (open) return;
+    let showTimer: number;
+    let hideTimer: number;
+    let idx = Math.floor(Math.random() * chatTips.length);
+    let active = true;
+
+    const schedule = () => {
+      const delay = TIP_INTERVAL + Math.random() * 10_000;
+      showTimer = window.setTimeout(() => {
+        if (!active) return;
+        setTip(tr(chatTips[idx % chatTips.length]));
+        setTipVisible(true);
+        idx++;
+        hideTimer = window.setTimeout(() => {
+          setTipVisible(false);
+          schedule();
+        }, TIP_DURATION);
+      }, delay);
+    };
+    schedule();
+    return () => {
+      active = false;
+      window.clearTimeout(showTimer);
+      window.clearTimeout(hideTimer);
+    };
   }, [open]);
 
   function submit(text: string) {
@@ -76,41 +129,40 @@ export function ChatAssistant() {
     setDraft("");
   }
 
-  // Determine the static face to show in the FAB.
-  // Preset mascots: center frame of the 3x3 directions sheet.
-  // Custom / generated: full image.
-  const preset =
-    character === "custom" || character === "generated" ? "bunny" : character;
-  const sources = mascotPresetSources(
-    preset as Parameters<typeof mascotPresetSources>[0],
-  );
-  const faceSrc =
-    character === "custom" && customImage
-      ? customImage
-      : character === "generated" && generated
-        ? generated.directions
-        : sources.directions;
-  const isStaticImage = character === "custom" || (character === "generated" && !!generated);
-
-  const faceStyle: CSSProperties = isStaticImage
-    ? {
-        backgroundImage: `url(${faceSrc})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-      }
-    : {
-        backgroundImage: `url(${faceSrc})`,
-        backgroundSize: "300% 300%",
-        backgroundPosition: "50% 50%",
-        backgroundRepeat: "no-repeat",
-      };
-
-  // Seed a welcome line the first time the panel renders, without a state
-  // update (avoids a cascading render in an effect).
+  // Seed welcome
   const renderedMessages: Message[] =
     open && messages.length === 0
       ? [{ id: "welcome", role: "system", text: assistant.welcome() }]
       : messages;
+
+  /** Renders the mascot face — uses MascotPage for presets (animated), img for custom/generated. */
+  const renderMascot = useCallback(
+    (size: number) => {
+      if (character === "custom" && customImage) {
+        return (
+          <img
+            src={customImage}
+            alt={tr("Custom mascot")}
+            width={size}
+            height={size}
+            style={{ borderRadius: "50%", objectFit: "cover" }}
+            className="chat-mascot-custom"
+          />
+        );
+      }
+      return (
+        <MascotPage
+          key={character}
+          directions={directions}
+          reactions={reactions}
+          size={size}
+          label={tr("mascot")}
+          disableSquash
+        />
+      );
+    },
+    [character, customImage, directions, reactions],
+  );
 
   return (
     <>
@@ -121,12 +173,30 @@ export function ChatAssistant() {
           aria-hidden="true"
         />
       ) : null}
+
+      {/* Periodic speech bubble tip (hidden while panel is open) */}
+      {!open && tip !== null ? (
+        <div
+          className={`chat-tip-bubble${tipVisible ? " visible" : ""}`}
+          role="status"
+          aria-live="polite"
+        >
+          {tip}
+        </div>
+      ) : null}
+
       {open ? (
-        <section className="chat-panel" aria-label={tr("NoteTatCa assistant")}>
+        <section
+          className="chat-panel"
+          aria-label={tr("NoteTatCa assistant")}
+        >
           <header className="chat-panel-header">
             <div className="chat-panel-brand">
-              <span className="chat-panel-avatar" style={faceStyle} />
-              <strong>{tr("NoteTatCa assistant")}</strong>
+              <div className="chat-panel-mascot">{renderMascot(72)}</div>
+              <div className="chat-panel-brand-text">
+                <strong>{tr("NoteTatCa assistant")}</strong>
+                <small>{tr("How can I help?")}</small>
+              </div>
             </div>
             <button
               type="button"
@@ -137,6 +207,7 @@ export function ChatAssistant() {
               <X size={16} />
             </button>
           </header>
+
           <div
             className="chat-panel-body"
             ref={bodyRef}
@@ -170,6 +241,7 @@ export function ChatAssistant() {
               ),
             )}
           </div>
+
           <div className="chat-panel-suggestions">
             {assistant.quickPrompts.map((p, i) => (
               <button
@@ -182,6 +254,7 @@ export function ChatAssistant() {
               </button>
             ))}
           </div>
+
           <form
             className="chat-panel-input"
             onSubmit={(e) => {
@@ -208,15 +281,17 @@ export function ChatAssistant() {
           </form>
         </section>
       ) : null}
+
+      {/* FAB with animated mascot */}
       <button
         type="button"
         className="chat-fab"
-        style={faceStyle}
         aria-label={tr("Open NoteTatCa assistant")}
         aria-expanded={open}
-        aria-controls="chat-panel"
         onClick={() => setOpen((v) => !v)}
-      />
+      >
+        <span className="chat-fab-face">{renderMascot(56)}</span>
+      </button>
     </>
   );
 }

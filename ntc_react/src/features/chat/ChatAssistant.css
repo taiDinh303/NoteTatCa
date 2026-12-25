@@ -5,37 +5,102 @@
   bottom: 24px;
   right: 24px;
   z-index: 60;
-  width: 56px;
-  height: 56px;
+  width: 72px;
+  height: 72px;
   border-radius: 50%;
   border: none;
   cursor: pointer;
-  overflow: hidden;
+  overflow: visible;
   background-color: var(--bg, #fff);
   box-shadow: 0 2px 8px rgba(0,0,0,.12), 0 4px 24px rgba(0,0,0,.08);
   transition: transform .2s ease-out, box-shadow .2s ease-out;
   display: flex;
   align-items: center;
   justify-content: center;
+  animation: fab-idle-bob 3s ease-in-out infinite;
+}
+@keyframes fab-idle-bob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-4px); }
 }
 .chat-fab:hover,
 .chat-fab:focus-visible {
   transform: scale(1.08);
   box-shadow: 0 4px 16px rgba(0,0,0,.18), 0 8px 32px rgba(0,0,0,.1);
+  animation-play-state: paused;
 }
 .chat-fab:active {
-  transform: scale(.96);
+  transform: scale(.94);
 }
 .chat-fab[aria-expanded="true"] {
   transform: scale(.92);
+  animation: none;
+}
+
+.chat-fab-face {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: block;
 }
 
 @media (max-width: 800px) {
   .chat-fab {
     bottom: 16px;
     right: 16px;
-    width: 52px;
-    height: 52px;
+    width: 64px;
+    height: 64px;
+  }
+  .chat-fab-face {
+    width: 50px;
+    height: 50px;
+  }
+}
+
+/* ── Speech bubble tip ─────────────────────────────────────────────── */
+.chat-tip-bubble {
+  position: fixed;
+  bottom: 100px;
+  right: 24px;
+  z-index: 59;
+  max-width: 220px;
+  padding: 8px 12px;
+  background: var(--surface, #f5f5f5);
+  border: 1px solid var(--border, rgba(0,0,0,.08));
+  border-radius: 12px 12px 4px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--fg, #1a1a1a);
+  box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px) scale(.95);
+  transition: opacity .25s ease-out, transform .25s ease-out;
+}
+.chat-tip-bubble.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+.chat-tip-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  right: 20px;
+  width: 12px;
+  height: 12px;
+  background: var(--surface, #f5f5f5);
+  border-right: 1px solid var(--border, rgba(0,0,0,.08));
+  border-bottom: 1px solid var(--border, rgba(0,0,0,.08));
+  transform: rotate(45deg);
+}
+
+@media (max-width: 800px) {
+  .chat-tip-bubble {
+    bottom: 84px;
+    right: 16px;
+    max-width: 180px;
   }
 }
 
@@ -54,11 +119,11 @@
 /* ── Panel ──────────────────────────────────────────────────────────── */
 .chat-panel {
   position: fixed;
-  bottom: 88px;
+  bottom: 104px;
   right: 24px;
   z-index: 60;
-  width: 340px;
-  max-height: 440px;
+  width: 360px;
+  max-height: 480px;
   display: flex;
   flex-direction: column;
   border-radius: 16px;
@@ -83,7 +148,7 @@
   }
 }
 
-/* ── Header ─────────────────────────────────────────────────────────── */
+/* ── Header with animated mascot ───────────────────────────────────── */
 .chat-panel-header {
   display: flex;
   align-items: center;
@@ -95,22 +160,30 @@
 .chat-panel-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
-.chat-panel-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  overflow: hidden;
-  background-size: 300% 300%;
-  background-position: 50% 50%;
-  background-repeat: no-repeat;
+.chat-panel-mascot {
+  width: 72px;
+  height: 72px;
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+.chat-panel-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 .chat-panel-brand strong {
   font-size: 13px;
   font-weight: 600;
   color: var(--fg, #1a1a1a);
+}
+.chat-panel-brand small {
+  font-size: 11px;
+  color: var(--subtle, #888);
 }
 .chat-panel-close {
   display: flex;
@@ -127,6 +200,10 @@
 }
 .chat-panel-close:hover {
   background: var(--hover, rgba(0,0,0,.08));
+}
+
+@media (max-width: 800px) {
+  .chat-panel-mascot { width: 56px; height: 56px; }
 }
 
 /* ── Body (messages) ────────────────────────────────────────────────── */

@@ -49,8 +49,6 @@ import {
 import "./NoteMotion.css";
 import { HiddenNotesPull } from "../hidden/HiddenNotesPull";
 import { NotesZoomViewport } from "./NotesZoomViewport";
-import { useListMascotPerch } from "../mascot/useListMascotPerch";
-import "../mascot/NoteMascot.css";
 import { workspace } from "../../app/runtime";
 import { useAuth, useDebounced, useLabels, useNotes } from "../../shared/hooks";
 import {
@@ -96,7 +94,6 @@ export default function NotesPage({
     action?: NoteOpenAction;
     tagId?: string;
   } | null>(null);
-  const [lastOpenedNoteId, setLastOpenedNoteId] = useState<string | null>(null);
   const selected = params.get("note");
   const [savedView, setView] = useState(() => {
     try {
@@ -222,21 +219,6 @@ export default function NotesPage({
   const label = labels.data?.pages
     .flatMap((p) => p.items)
     .find((l) => l.id === tagId);
-  // Pick a random card once when the list first loads and no note has been
-  // opened yet this session. The initializer picks a stable index so the
-  // bunny stays on the same card across re-renders.
-  const [randomMascotNoteId, setRandomMascotNoteId] = useState<string | null>(
-    null,
-  );
-  useEffect(() => {
-    if (randomMascotNoteId || !all.length) return;
-    const id = all[Math.floor(Math.random() * all.length)].id;
-    const timer = window.setTimeout(() => setRandomMascotNoteId(id), 0);
-    return () => window.clearTimeout(timer);
-  }, [all, randomMascotNoteId]);
-  const randomMascotTarget =
-    lastOpenedNoteId === null ? randomMascotNoteId : null;
-  const mascotPerch = useListMascotPerch(lastOpenedNoteId ?? randomMascotTarget, layoutKey, view);
   const canDrag =
     !trash && !q && !tagId && !reminderView && !query.hasNextPage;
   const sensors = useSensors(
@@ -293,15 +275,6 @@ export default function NotesPage({
       group.findIndex((n) => n.id === over.id),
     );
   }
-  const activeNoteId = editor?.id ?? selected;
-  useEffect(() => {
-    if (!activeNoteId || trash) return;
-    const timer = window.setTimeout(
-      () => setLastOpenedNoteId(activeNoteId),
-      500,
-    );
-    return () => window.clearTimeout(timer);
-  }, [activeNoteId, trash]);
   function closeEditor() {
     setEditor(null);
     if (params.has("note")) {
@@ -330,9 +303,6 @@ export default function NotesPage({
 
         <div className={`note-grid ${view === "list" ? "list-view" : ""}`}>
           {group.map((note) => {
-            const isTargetCard =
-              !trash &&
-              mascotPerch === note.id;
             const hasTargetLabel =
               !!targetLabelId && note.tags.some((t) => t.id === targetLabelId);
             return (
@@ -342,7 +312,6 @@ export default function NotesPage({
                 busy={pending === note.id}
                 trash={trash}
                 draggable={canDrag && !selecting}
-                hasMascot={!!isTargetCard && !editor && !selected && !selecting}
                 onOrganize={organizeNote}
                 onOpen={openNote}
                 onAction={act}

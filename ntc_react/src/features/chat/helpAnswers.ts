@@ -277,3 +277,16 @@ function quickPrompts(lang: Language): { label: string; q: string }[] {
     ];
   return base.map((q) => ({ label: q, q }));
 }
+
+/**
+ * Periodic speech-bubble tips shown by the mascot when the panel is closed.
+ * Each string is an English source key, translated via tr() at runtime.
+ */
+export const chatTips: string[] = [
+  "Press N to create a new note quickly!",
+  "Try Ctrl+K to search all your notes at once.",
+  "You can set a reminder on any note — just open it and tap the clock icon.",
+  "Your hidden vault is in Settings → Privacy. Your notes stay private.",
+  "Pin your favorite notes to keep them on top of the grid!",
+  "Double-click a label in the sidebar to select all notes with that label at once.",
+];

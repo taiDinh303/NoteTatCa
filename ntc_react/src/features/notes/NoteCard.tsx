@@ -16,7 +16,7 @@ import { useAuth } from "../../shared/hooks";
 import { t as tr, useLanguage } from "../../shared/i18n";
 import { ActionMenu, IconButton } from "../../shared/ui";
 import { CardLabels } from "./CardLabels";
-import { NoteMascot } from "../mascot/NoteMascot";
+
 import { warmNoteWorkspace } from "../editor/loadNoteEditor";
 import type { NoteOpenAction } from "../editor/NoteEditor";
 export const NoteCard = memo(function NoteCard({
@@ -27,7 +27,7 @@ export const NoteCard = memo(function NoteCard({
   onAction,
   draggable,
   onOrganize,
-  hasMascot = false,
+
   hidden = false,
   onUnhide,
   selectable = false,
@@ -44,7 +44,7 @@ export const NoteCard = memo(function NoteCard({
   ) => void;
   draggable: boolean;
   onOrganize: (id: string, action: NoteOpenAction) => void;
-  hasMascot?: boolean;
+
   hidden?: boolean;
   onUnhide?: (note: Note) => void;
   selectable?: boolean;
@@ -279,8 +279,6 @@ export const NoteCard = memo(function NoteCard({
           )}
         </div>
       </div>
-      {/* The bunny sits on one card at a time and follows the last opened note. */}
-      {hasMascot ? <NoteMascot size={80} /> : null}
-    </article>
+      {/* The bunny sits on one card at a time and follows the last opened note. */}    </article>
   );
 });

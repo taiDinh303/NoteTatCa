@@ -2840,4 +2840,34 @@ export const messages: Record<string, readonly [string, string, string]> = {
   ],
   mascot: ["mascot", "吉祥物", "マスコット"],
   "Boop the mascot": ["Boop mascot", "戳一下吉祥物", "マスコットをぽん"],
+  "Press N to create a new note quickly!": [
+    "Nhấn phím N để tạo note mới ngay!",
+    "按 N 键快速创建新 note！",
+    "N キーで新しいノートを素早く作成！",
+  ],
+  "Try Ctrl+K to search all your notes at once.": [
+    "Thử Ctrl+K để tìm kiếm tất cả note cùng lúc.",
+    "试试 Ctrl+K 一次性搜索所有 note。",
+    "Ctrl+K で全ノートを一度に検索できます。",
+  ],
+  "You can set a reminder on any note — just open it and tap the clock icon.": [
+    "Bạn có thể đặt reminder cho bất kỳ note nào — chỉ cần mở note và bấm icon đồng hồ.",
+    "你可以为任何 note 设置提醒 — 只需打开 note 点时钟图标。",
+    "どのノートにもリマインダーを設定できます — ノートを開いて⏰をタップするだけ。",
+  ],
+  "Your hidden vault is in Settings → Privacy. Your notes stay private.": [
+    "Kho bí mật của bạn nằm ở Settings → Privacy. Note của bạn luôn được bảo mật.",
+    "你的密库在 Settings → Privacy。你的 note 始终私密。",
+    "秘密庫は Settings → Privacy にあります。ノートは常に保護されています。",
+  ],
+  "Pin your favorite notes to keep them on top of the grid!": [
+    "Ghim note yêu thích để luôn nằm trên cùng lưới note!",
+    "把喜欢的 note 置顶到网格最上方！",
+    "お気に入りのノートをピン留めしてグリッド上部に表示！",
+  ],
+  "Double-click a label in the sidebar to select all notes with that label at once.": [
+    "Double-click một label trong sidebar để chọn tất cả note cùng label đó một lần.",
+    "双击侧栏中的某个 label，一次选中所有带该 label 的 note。",
+    "サイドバーのラベルをダブルクリックすると、そのラベルのノートがすべて一度に選択されます。",
+  ],
 };
