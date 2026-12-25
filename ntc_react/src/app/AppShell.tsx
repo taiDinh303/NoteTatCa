@@ -60,6 +60,7 @@ import { GuestBanner } from "./GuestControls";
 import { useTheme } from "../shared/useTheme";
 import { WindowScrollRail } from "../shared/WindowScrollRail";
 import { desktopNoteWidth, DESKTOP_NOTE_GAP } from "../shared/workspaceGrid";
+import { ChatAssistant } from "../features/chat/ChatAssistant";
 const LabelsManager = lazy(() => import("../features/labels/LabelsManager"));
 const Sidebar = memo(function Sidebar({
   onLabels,
@@ -508,6 +509,7 @@ export default function AppShell() {
         </Suspense>
       ) : null}
       <SessionExpiredDialog />
+      <ChatAssistant />
     </div>
   );
 }

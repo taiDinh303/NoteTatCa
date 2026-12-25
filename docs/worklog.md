@@ -10,6 +10,20 @@
 - **Verify**: build ✓ 6.34s; tests 150/150 ✓ (4 unhandled vitest-pool errors pre-existing, không liên quan).
 - **Push**: commit `ab72ef4` → main.
 
+## Chat assistant (FAB góc phải) — giao diện + rule engine — 2026-12-25
+
+- **Yêu cầu (chủ sở hữu)**: chatbox tròn ở góc dưới-phải (PC + mobile, responsive), có thể để mascot vào ô tròn. Trả lời cố định cho các tính năng hiện có (VD: "làm sao thêm label cho nhiều note"). Backend + kết nối AI lên kế hoạch sau.
+- **Sửa (Phase 1 — giao diện + local rule engine)**:
+  - `ntc_react/src/features/chat/ChatAssistant.tsx`: FAB tròn 56px (mobile 52px), mặt = mascot của user (preset/generation/custom, fallback bunny). Panel: PC mở về trên-left, mobile full-width + backdrop, cao 65vh. Welcome message (lazy, không setState trong effect), auto-scroll, Esc đóng, quick-prompts (4 chip), input + send.
+  - `ntc_react/src/features/chat/helpAnswers.ts`: rule engine 15 rule (keyword EN/VI regex) trả lời 4 ngôn ngữ (en/vi/zh/ja) cho tính năng có sẵn: add-label-to-multiple-notes, create-note, reminder, search, trash, hidden-vault, mascot, theme, zoom, language, avatar, sessions, guest, export. Fallback → link /help. 100% local, không gọi API.
+  - `ntc_react/src/features/chat/ChatAssistant.css`: responsive, dark/light theo CSS vars, framer không cần (CSS transition ≤250ms).
+  - `ntc_react/src/features/chat/helpAnswers.test.ts`: 5 test (welcome, multi-label, vi-reminder, fallback, localize).
+  - `ntc_react/src/app/AppShell.tsx`: mount `<ChatAssistant />`.
+  - `ntc_react/src/shared/messages.ts`: thêm i18n (NoteTatCa assistant, Open…, Ask about…, Send, Close).
+- **Verify**: build ✓ 16.5s; typecheck ✓; lint 0; chat tests 5/5 ✓.
+- **Kế hoạch Phase 2 (backend + AI)**: Vercel AI Gateway + claude-haiku-4-5 (rẻ, nhanh, đa ngôn ngữ). 2 tầng: (1) rule engine hiện tại (chi phí 0, latency ~0), (2) LLM fallback khi rule không match. Backend `/api/v1/chat` (Northflank) dùng `@ai-sdk/openai-compatible` trỏ AI Gateway. Bảo mật: không đưa note user vào chat, chỉ log questionHash+ruleId+timestamp, rate-limit 10/phút & 50/ngày, AI Gateway budget ~$20/tháng auto-disable.
+- **Push**: (chờ commit).
+
 ## Avatar: thêm "Change avatar" vào menu tài khoản (PC + mobile) + Quick-Ref docs — 2026-12-23
 
 - **Yêu cầu (chủ sở hữu)**: thêm nút đổi avatar ngay trong menu account ở thanh top-right (vị trí danh sách), không phải vào Settings → Profile.
