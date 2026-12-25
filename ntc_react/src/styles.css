@@ -2498,11 +2498,18 @@ strong {
   overflow: auto;
 }
 .settings-tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 3px 1px 16px;
   color: var(--muted);
   font-size: 12px;
   border-bottom: 2px solid transparent;
   white-space: nowrap;
+}
+.settings-tabs a svg {
+  flex-shrink: 0;
+  align-self: center;
 }
 .settings-tabs a.active {
   border-color: var(--accent);

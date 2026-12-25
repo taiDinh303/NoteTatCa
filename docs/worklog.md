@@ -22,7 +22,7 @@
   - `ntc_react/src/shared/messages.ts`: thêm i18n (NoteTatCa assistant, Open…, Ask about…, Send, Close).
 - **Verify**: build ✓ 16.5s; typecheck ✓; lint 0; chat tests 5/5 ✓.
 - **Kế hoạch Phase 2 (backend + AI)**: Vercel AI Gateway + claude-haiku-4-5 (rẻ, nhanh, đa ngôn ngữ). 2 tầng: (1) rule engine hiện tại (chi phí 0, latency ~0), (2) LLM fallback khi rule không match. Backend `/api/v1/chat` (Northflank) dùng `@ai-sdk/openai-compatible` trỏ AI Gateway. Bảo mật: không đưa note user vào chat, chỉ log questionHash+ruleId+timestamp, rate-limit 10/phút & 50/ngày, AI Gateway budget ~$20/tháng auto-disable.
-- **Push**: (chờ commit).
+- **Push**: commit `a95d402` → main (remote verified).
 
 ## Avatar: thêm "Change avatar" vào menu tài khoản (PC + mobile) + Quick-Ref docs — 2026-12-23
 

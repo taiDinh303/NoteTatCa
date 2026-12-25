@@ -134,7 +134,6 @@ export const messages: Record<string, readonly [string, string, string]> = {
   "Open NoteTatCa assistant": ["Mở trợ lý NoteTatCa", "打开 NoteTatCa 助手", "NoteTatCa アシスタントを開く"],
   "Ask about NoteTatCa…": ["Hỏi về NoteTatCa…", "询问 NoteTatCa…", "NoteTatCa について質問…"],
   "Send": ["Gửi", "发送", "送信"],
-  "Close": ["Đóng", "关闭", "閉じる"],
   "Your image": ["Ảnh của bạn", "你的图片", "自分の画像"],
   "Remove image": ["Gỡ ảnh", "移除图片", "画像を削除"],
   "Could not save the image. Browser storage may be full or unavailable.": ["Không lưu được ảnh. Bộ nhớ trình duyệt có thể đã đầy hoặc bị chặn.", "无法保存图片。浏览器存储可能已满或不可用。", "画像を保存できません。ブラウザのストレージがいっぱいか使用できません。"],

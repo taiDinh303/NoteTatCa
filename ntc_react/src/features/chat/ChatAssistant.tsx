@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Send, X } from "lucide-react";
 import {
   mascotPresetSources,
@@ -92,7 +92,7 @@ export function ChatAssistant() {
         : sources.directions;
   const isStaticImage = character === "custom" || (character === "generated" && !!generated);
 
-  const faceStyle: React.CSSProperties = isStaticImage
+  const faceStyle: CSSProperties = isStaticImage
     ? {
         backgroundImage: `url(${faceSrc})`,
         backgroundSize: "cover",
