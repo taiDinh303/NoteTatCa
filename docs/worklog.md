@@ -1,3 +1,12 @@
+## Chat mascot: to hơn ×1.75 (PC) + căn giữa ô tròn + không trễ khi đổi mascot — 2026-12-25
+
+- **Yêu cầu (chủ sở hữu)**: (1) PC: mascot + ô tròn chat to gấp ~1.75 lần hiện tại; (2) mobile: sprite trong ô tròn chưa thật sự ở giữa (lệch); (3) đổi mascot trong Settings → chatbox phải chờ một lúc mới hiện nhân vật mới.
+- **Sửa**:
+  - `ChatAssistant.css`: FAB desktop 72→126px, face 56→98px, box mascot panel 72→126px (≈ ×1.75); `.chat-fab-face` chuyển sang `flex` center (không còn lệch nội dung); panel desktop `bottom:158px / width:400px / max-height:560px` (né FAB mới); tip bubble lên `bottom:156px`. Mobile giữ nguyên 64px/50px.
+  - `ChatAssistant.tsx`: (a) mascot render `floors={{…0.5…}}` — sprite đứng giữa box (mặc định floor 0.9 bám đáy nên nhìn lệch, kể cả mobile); size sprite theo `useMobileLayout()` (PC 126/98, mobile 56/50). (b) Khi đổi nhân vật trong Settings: giữ mặt mascot cũ trên màn hình cho đến khi sheet sprite của nhân vật mới được preload xong (state `applied` + `new Image()` preflight) → không còn blank/lag; lỗi tải thì vẫn áp dụng luôn để không kẹt.
+- **Verify (4-step gate, ntc_react/)**: `tsc -b` ✓ · `eslint` ✓ (fix `react-hooks/set-state-in-effect` bằng `Promise.resolve().then(settle)`) · `npm run build` ✓ · `npm test` **176 pass / 1 skipped** ✓.
+- **Push**: commit sau → main.
+
 ## Dark-mode text clash + mascot còn sót trong note editor + theme switch mượt — 2026-12-25
 
 - **Yêu cầu (chủ sở hữu, kèm ảnh chụp màn hình)**: (1) chữ bị "trùng" (clash) khi ở chế độ dark; (2) giao diện mở note vẫn hiện con mascot → loại bỏ; (3) chuyển dark↔light phải mượt và **đồng đều hàng loạt**, không phải từng phần tử tự đổi theo tốc độ riêng.

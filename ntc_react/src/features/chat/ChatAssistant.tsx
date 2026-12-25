@@ -7,6 +7,7 @@ import {
 import { useAuth } from "../../shared/hooks";
 import { useAccountMascot } from "../mascot/generatedMascot";
 import { t as tr, useLanguage } from "../../shared/i18n";
+import { useMobileLayout } from "../../shared/useMobileLayout";
 import { useChatAssistant, chatTips } from "./helpAnswers";
 import { MascotPage } from "../mascot/MascotPage";
 import "../mascot/MascotPage.css";
@@ -24,6 +25,7 @@ const TIP_DURATION = 6_000; // keep it visible for 6s
 
 export function ChatAssistant() {
   useLanguage();
+  const isMobile = useMobileLayout();
   const assistant = useChatAssistant();
   const { enabled, character, customImage } = useMascotPreference();
   const actor = useAuth();
@@ -47,14 +49,65 @@ export function ChatAssistant() {
   const sources = mascotPresetSources(
     preset as Parameters<typeof mascotPresetSources>[0],
   );
-  const directions =
+  const targetDirections =
     character === "generated" && generated
       ? generated.directions
       : sources.directions;
-  const reactions =
+  const targetReactions =
     character === "generated" && generated
       ? generated.reactions
       : sources.reactions;
+
+  // Hold the current face on screen until the newly selected character's
+  // sprite sheets are preloaded (switching mascots in Settings used to show
+  // a blank/late face because the sheets fetched lazily on render).
+  const [applied, setApplied] = useState({
+    key: character,
+    directions: targetDirections,
+    reactions: targetReactions,
+  });
+  useEffect(() => {
+    const settle = () => {
+      if (applied.key === character) return;
+      setApplied({
+        key: character,
+        directions: targetDirections,
+        reactions: targetReactions,
+      });
+    };
+    if (
+      applied.directions === targetDirections &&
+      applied.reactions === targetReactions
+    ) {
+      // Sources already loaded; just sync the character key so the
+      // mascot remounts (key={character}) without a network round-trip.
+      Promise.resolve().then(settle);
+      return;
+    }
+    let cancelled = false;
+    const preload = (src: string) =>
+      new Promise<void>((resolve) => {
+        if (src.startsWith("data:")) {
+          resolve();
+          return;
+        }
+        const img = new Image();
+        img.onload = () => resolve();
+        img.onerror = () => resolve(); // apply anyway so a broken sheet doesn't freeze the face
+        img.src = src;
+      });
+    Promise.all([
+      preload(targetDirections),
+      preload(targetReactions),
+    ]).then(() => {
+      if (!cancelled) settle();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [character, targetDirections, targetReactions, applied]);
+  const directions = applied.directions;
+  const reactions = applied.reactions;
 
   // Auto-scroll
   useEffect(() => {
@@ -158,6 +211,14 @@ export function ChatAssistant() {
           size={size}
           label={tr("mascot")}
           disableSquash
+          // The default floor (0.9) pins the art to the bottom of its box,
+          // which reads as off-center inside the round chat face. 0.5 keeps
+          // the sprite dead-center in both the FAB and the panel header.
+          floors={{
+            directions: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+            reactions: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+            max: 0.5,
+          }}
         />
       );
     },
@@ -192,7 +253,7 @@ export function ChatAssistant() {
         >
           <header className="chat-panel-header">
             <div className="chat-panel-brand">
-              <div className="chat-panel-mascot">{renderMascot(72)}</div>
+              <div className="chat-panel-mascot">{renderMascot(isMobile ? 56 : 126)}</div>
               <div className="chat-panel-brand-text">
                 <strong>{tr("NoteTatCa assistant")}</strong>
                 <small>{tr("How can I help?")}</small>
@@ -290,7 +351,7 @@ export function ChatAssistant() {
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        <span className="chat-fab-face">{renderMascot(56)}</span>
+        <span className="chat-fab-face">{renderMascot(isMobile ? 50 : 98)}</span>
       </button>
     </>
   );
