@@ -11,7 +11,7 @@ import { useAccountMascot } from "./generatedMascot";
 import { MascotPage } from "./MascotPage";
 import { useMascotFloor } from "./mascotFloor";
 import { mascotArtScale } from "./mascotGeometry";
-import { mascotPreviewSources, useMascotPreview } from "./mascotPreviews";
+import { mascotPreviewSources, useMascotPreview, warmMascotFull } from "./mascotPreviews";
 import { LoaderCircle } from "lucide-react";
 import "./MascotSettings.css";
 
@@ -115,7 +115,11 @@ export function MascotSettings() {
             <fieldset className="mascot-choices" key={group.label}>
               <legend>{tr(group.label)}</legend>
               {group.names.map((name) => (
-                <label className="mascot-choice" key={name}>
+                <label
+                  className="mascot-choice"
+                  key={name}
+                  onPointerEnter={() => warmMascotFull(name)}
+                >
                   <input
                     type="radio"
                     name="mascot-character"

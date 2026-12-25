@@ -1,6 +1,7 @@
 import { account, auth, cache, workspace } from "../../app/runtime";
 import type { DeviceSession, Page } from "../../domain/models";
 import { desktopMascotsAvailable } from "../mascot/desktopMascots";
+import { currentMascotCharacter } from "../mascot/mascotPreference";
 
 export function warmSettings() {
   void Promise.allSettled([
@@ -10,7 +11,12 @@ export function warmSettings() {
   ]);
   // Public, small preview atlases; no AI calls or generation in the background.
   if (desktopMascotsAvailable())
-    void import("../mascot/mascotPreviews").then(module => module.warmMascotPreviews()).catch(() => {});
+    void import("../mascot/mascotPreviews").then(module => {
+      module.warmMascotPreviews();
+      // Preheat the full-resolution sheet of the *selected* character so a
+      // Settings switch re-renders the chat face instantly (no lazy fetch).
+      module.warmMascotFull(currentMascotCharacter());
+    }).catch(() => {});
   if (auth.getSnapshot().status !== "authenticated") return;
   void cache.prefetchQuery({ queryKey: workspace.key("logins"), queryFn: () => account.logins() });
   void cache.prefetchInfiniteQuery({

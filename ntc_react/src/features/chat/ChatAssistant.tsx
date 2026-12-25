@@ -211,14 +211,10 @@ export function ChatAssistant() {
           size={size}
           label={tr("mascot")}
           disableSquash
-          // The default floor (0.9) pins the art to the bottom of its box,
-          // which reads as off-center inside the round chat face. 0.5 keeps
-          // the sprite dead-center in both the FAB and the panel header.
-          floors={{
-            directions: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
-            reactions: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
-            max: 0.5,
-          }}
+          // Round chat face: render one full cell at 1×, un-clipped, centered.
+          // The perched 2× zoom (used on note corners) is what made the chibi
+          // look "low" inside a round face.
+          centered
         />
       );
     },
@@ -253,7 +249,7 @@ export function ChatAssistant() {
         >
           <header className="chat-panel-header">
             <div className="chat-panel-brand">
-              <div className="chat-panel-mascot">{renderMascot(isMobile ? 56 : 126)}</div>
+              <div className="chat-panel-mascot">{renderMascot(isMobile ? 44 : 64)}</div>
               <div className="chat-panel-brand-text">
                 <strong>{tr("NoteTatCa assistant")}</strong>
                 <small>{tr("How can I help?")}</small>

@@ -72,6 +72,18 @@ export function warmMascotPreviews() {
   for (const name of mascotCharacters) for (const source of Object.values(mascotPreviewSources(name))) void load(source, false).catch(() => {});
 }
 
+/** Prefetch the full-resolution sheet pair the chat face actually renders.
+    `warmSettings` only warms the tiny preview atlases; the FAB/panel face
+    lazily fetches the ~650 KB full sheet, which is what made switching a
+    mascot in Settings feel laggy. Calling this while the user hovers a
+    choice (or on settings mount for the current character) means the sheet
+    is already in the browser cache by the time they click — the switch is
+    instant. */
+export function warmMascotFull(name: (typeof mascotCharacters)[number]) {
+  const sources = mascotPresetSources(name);
+  for (const source of [sources.directions, sources.reactions]) void load(source, false).catch(() => {});
+}
+
 export function useMascotPreview(directions: string, reactions: string) {
   const snapshot = () => {
     const states = [directions, reactions].map(source => entries.get(source)?.state ?? "idle");

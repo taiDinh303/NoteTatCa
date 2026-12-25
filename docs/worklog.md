@@ -1,3 +1,21 @@
+## Chat mascot: căn giữa đúng + hết đè chữ header + preload sheet đầy đủ để đổi không trễ — 2026-12-25
+
+- **Yêu cầu (chủ sở hữu, kèm ảnh)**: (1) sprite mascot vẫn **nằm thấp** trong nút tròn chat, không thật sự giữa; (2) mascot **đè lên chữ** khi mở khung chat; (3) đổi mascot trong Settings **vẫn bị delay** → muốn "loading ngầm trước, nhấn là hiện liền, lưu nền sau".
+- **Root cause**:
+  - `MascotPage` là component "đứng trên note" (perch) → box art được đặt theo `floors.max` (bám đáy). Ở ô tròn, `mascotArtScale` (ntc-v6 ≈ ×2) khiến `artSize` lớn hơn face → `overflow:hidden` của `.chat-fab-face` **cắt mất phần giữa** con chibi → nhìn như thấp/lệch. Cú `floors={…max:0.5}` cũ chỉ re-pin đáy, chưa sửa được.
+  - Box mascot header panel = 126px (kích thước của FAB face) → chiếm mất header 400px, đè chữ brand.
+  - `warmSettings` chỉ warm **preview** (~36 KB); face chat **lazy-fetch sheet đầy đủ ~654 KB** → đổi mascot phải chờ tải nên bị lag.
+- **Sửa**:
+  - `MascotPage.tsx`: thêm prop `centered` — khi bật, box art = `inset:0` (toàn ô, 1× không zoom) + **bỏ floor-pin & floor-translate** (2 layer directions/reactions đều `transform:undefined` khi centered). Render chibi nguyên vẹn, ở giữa, không cắt. Note-corner (không `centered`) giữ hành vi perched ×2 như cũ.
+  - `ChatAssistant.tsx`: dùng `centered` (thay `floors={…}`); header mascot `126→64` (mobile `56→44`) để không đè chữ; FAB face giữ 98 (mobile 50).
+  - `ChatAssistant.css`: `.chat-panel-mascot` 126→64 (mobile 56→44).
+  - `mascotPreviews.ts`: thêm `warmMascotFull(name)` — prefetch sheet **đầy đủ** của 1 nhân vật.
+  - `mascotPreference.ts`: export `currentMascotCharacter()` (đọc không-hook, fallback bunny nếu custom/generated).
+  - `warmSettings.ts`: khi vào Settings (mount/hover/focus) gọi `warmMascotFull(currentMascotCharacter())` ngoài `warmMascotPreviews()`.
+  - `MascotSettings.tsx`: mỗi ô chọn có `onPointerEnter={warmMascotFull(name)}` → sheet đầy đủ đã nằm trong cache khi user nhấn → đổi là hiện liền.
+- **Verify (4-step gate, ntc_react/)**: `typecheck` ✓ · `lint` ✓ · `build` ✓ (7 files) · `test` **176 pass / 1 skip** ✓.
+- **Push**: commit sau → main.
+
 ## Chat mascot: to hơn ×1.75 (PC) + căn giữa ô tròn + không trễ khi đổi mascot — 2026-12-25
 
 - **Yêu cầu (chủ sở hữu)**: (1) PC: mascot + ô tròn chat to gấp ~1.75 lần hiện tại; (2) mobile: sprite trong ô tròn chưa thật sự ở giữa (lệch); (3) đổi mascot trong Settings → chatbox phải chờ một lúc mới hiện nhân vật mới.

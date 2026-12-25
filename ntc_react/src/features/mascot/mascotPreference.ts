@@ -177,6 +177,14 @@ export function removeCustomMascot() {
   if (read().endsWith(":custom")) setMascotPreference({ character: "bunny" });
   else window.dispatchEvent(new Event(eventName));
 }
+/** Non-hook read of the currently selected character (for background
+    warm-up outside of React, e.g. `warmSettings`). */
+export function currentMascotCharacter(): Exclude<MascotCharacter, "custom" | "generated"> {
+  const [, character] = read().split(":");
+  return (character === "custom" || character === "generated"
+    ? "bunny"
+    : character) as Exclude<MascotCharacter, "custom" | "generated">;
+}
 export function useMascotPreference() {
   const [enabled, character] = useSyncExternalStore(subscribe, read).split(":");
   const customImage = useSyncExternalStore(subscribe, readImage);

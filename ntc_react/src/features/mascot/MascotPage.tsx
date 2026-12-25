@@ -115,6 +115,10 @@ export type MascotPageProps = {
   label?: string;
   /** Aligned note sprites stay planted when clicked. */
   disableSquash?: boolean;
+  /** Center the art in the box instead of pinning the body's bottom to
+      `floors.max`. Used by the round chat face so the chibi is truly
+      centered rather than sitting low at the box's bottom edge. */
+  centered?: boolean;
   floors?: {
     directions: number[];
     reactions: number[];
@@ -133,6 +137,7 @@ export function MascotPage(props: MascotPageProps) {
     label = "mascot",
     disableSquash = false,
     floors,
+    centered = false,
   } = props;
 
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -156,13 +161,19 @@ export function MascotPage(props: MascotPageProps) {
     directions,
     DIRECTIONS.indexOf(direction),
   );
-  const artBox: CSSProperties = {
-    inset: "auto",
-    left: (size - artSize) / 2,
-    top: (size - artSize) * (floors?.max ?? 0.9),
-    width: artSize,
-    height: artSize,
-  };
+  // Centered avatars render one full cell at 1× (artSize = box), so the
+  // whole chibi shows un-clipped and centered. The perched 2× zoom is only
+  // for note-corner mascots, where a bigger head is wanted; clipping it
+  // inside a round face is exactly what made the chat face look "low."
+  const artBox: CSSProperties = centered
+    ? { inset: 0, width: "100%", height: "100%" }
+    : {
+        inset: "auto",
+        left: (size - artSize) / 2,
+        top: (size - artSize) * (floors?.max ?? 0.9),
+        width: artSize,
+        height: artSize,
+      };
 
   /* Cursor following with hysteresis + dead zone (ported from repo). */
   useEffect(() => {
@@ -331,9 +342,11 @@ export function MascotPage(props: MascotPageProps) {
             ...artBox,
             backgroundImage: `url(${withMascotCacheBust(directions, cacheBust)})`,
             ...cell(directionFrame),
-            transform: floors
-              ? `translate(${artSize * (0.5 - (floors.directionsX?.[directionFrame] ?? 0.5))}px, ${artSize * (floors.max - floors.directions[directionFrame])}px)`
-              : undefined,
+            transform: centered
+              ? undefined
+              : floors
+                ? `translate(${artSize * (0.5 - (floors.directionsX?.[directionFrame] ?? 0.5))}px, ${artSize * (floors.max - floors.directions[directionFrame])}px)`
+                : undefined,
             opacity: reaction ? 0 : 1,
           }}
         />
@@ -346,9 +359,11 @@ export function MascotPage(props: MascotPageProps) {
             ...artBox,
             backgroundImage: `url(${withMascotCacheBust(reactions, cacheBust)})`,
             ...cell(REACTIONS.indexOf(reaction ?? "blink")),
-            transform: floors
-              ? `translate(${artSize * (0.5 - (floors.reactionsX?.[REACTIONS.indexOf(reaction ?? "blink")] ?? 0.5))}px, ${artSize * (floors.max - floors.reactions[REACTIONS.indexOf(reaction ?? "blink")])}px)`
-              : undefined,
+            transform: centered
+              ? undefined
+              : floors
+                ? `translate(${artSize * (0.5 - (floors.reactionsX?.[REACTIONS.indexOf(reaction ?? "blink")] ?? 0.5))}px, ${artSize * (floors.max - floors.reactions[REACTIONS.indexOf(reaction ?? "blink")])}px)`
+                : undefined,
             opacity: reaction ? 1 : 0,
           }}
         />
