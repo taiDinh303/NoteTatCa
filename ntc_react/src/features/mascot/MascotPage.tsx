@@ -161,12 +161,19 @@ export function MascotPage(props: MascotPageProps) {
     directions,
     DIRECTIONS.indexOf(direction),
   );
-  // Centered avatars render one full cell at 1× (artSize = box), so the
-  // whole chibi shows un-clipped and centered. The perched 2× zoom is only
-  // for note-corner mascots, where a bigger head is wanted; clipping it
-  // inside a round face is exactly what made the chat face look "low."
+  // Centered avatars: render at the perched pixel density (artSize ≈ 2× face)
+  // and center it on the box. The face's circular `overflow:hidden` clips the
+  // transparent cell margins so the chibi body fills the round button ("vừa
+  // khít") instead of sitting tiny inside it. Note-corner (perched, not
+  // centered) still pins the body to its floor.
   const artBox: CSSProperties = centered
-    ? { inset: 0, width: "100%", height: "100%" }
+    ? {
+        inset: "auto",
+        left: (size - artSize) / 2,
+        top: (size - artSize) / 2,
+        width: artSize,
+        height: artSize,
+      }
     : {
         inset: "auto",
         left: (size - artSize) / 2,

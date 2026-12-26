@@ -41,8 +41,8 @@
 }
 
 .chat-fab-face {
-  width: 98px;
-  height: 98px;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
   overflow: hidden;
   display: flex;
@@ -174,7 +174,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: visible;
+  /* Circular thumbnail: clip the centered (≈2×) art like the round FAB face
+     so it fills the disc without spilling onto the brand text. */
+  overflow: hidden;
+  border-radius: 50%;
 }
 .chat-panel-brand-text {
   display: flex;
@@ -205,6 +208,44 @@
 }
 .chat-panel-close:hover {
   background: var(--hover);
+}
+.chat-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chat-panel-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--muted);
+  transition: background .15s, color .15s;
+}
+.chat-panel-action:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* Fullscreen — both desktop and mobile. Covers the whole viewport above the
+   mobile bottom-sheet and the desktop panel, with a larger, roomier layout. */
+.chat-panel.fullscreen {
+  inset: 0;
+  width: 100%;
+  max-height: 100vh;
+  height: 100vh;
+  border-radius: 0;
+}
+@media (max-width: 800px) {
+  .chat-panel.fullscreen {
+    max-height: 100dvh;
+    height: 100dvh;
+  }
 }
 
 @media (max-width: 800px) {

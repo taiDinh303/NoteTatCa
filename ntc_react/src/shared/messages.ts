@@ -131,6 +131,8 @@ export const messages: Record<string, readonly [string, string, string]> = {
   "Mascot": ["Nhân vật đồng hành", "吉祥物", "マスコット"],
   "Custom mascot": ["Nhân vật riêng", "自定义吉祥物", "カスタムマスコット"],
   "NoteTatCa assistant": ["Trợ lý NoteTatCa", "NoteTatCa 助手", "NoteTatCa アシスタント"],
+  "Fullscreen": ["Toàn màn hình", "全屏", "全画面"],
+  "Exit fullscreen": ["Thoát toàn màn hình", "退出全屏", "全画面を終了する"],
   "Open NoteTatCa assistant": ["Mở trợ lý NoteTatCa", "打开 NoteTatCa 助手", "NoteTatCa アシスタントを開く"],
   "Ask about NoteTatCa…": ["Hỏi về NoteTatCa…", "询问 NoteTatCa…", "NoteTatCa について質問…"],
   "Send": ["Gửi", "发送", "送信"],

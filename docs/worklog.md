@@ -1,3 +1,14 @@
+## Chat mascot: vừa khít ô tròn + ẩn FAB khi mở (mobile) + nút toàn màn hình — 2026-12-26
+
+- **Yêu cầu (chủ sở hữu, kèm 2 ảnh PC + mobile)**: (1) phóng to mascot cho **vừa khít** ô tròn chat; (2) mobile: khi có khung chat thì **ẩn nút tròn**, tắt khung thì hiện lại; (3) thêm nút **phóng to màn hình** cho khung chat ở cả PC và mobile.
+- **Sửa**:
+  - `MascotPage.tsx` (prop `centered`): box art khi centered trước đây = `size` (1×) nên mỗi ô sprite (1/3 box, `background 300%`) render con chibi **nhỏ** bên trong vòng tròn. Đổi sang render ở density perched `artSize` (≈×2) và **căn giữa** (left/top = (size−artSize)/2) → thân chibi lấp đầy ô tròn; `overflow:hidden` + `border-radius:50%` cắt viền trong suốt → "vừa khít". Note-corner (perched, không `centered`) giữ nguyên floor-pin cũ.
+  - `ChatAssistant.tsx`: face FAB render `size` = **đường kính nút** (PC 126 / mobile 64) để lấp đầy; mobile **ẩn FAB khi `open`** (`{!isMobile || !open ? <button…/> : null}`) — PC giữ FAB làm nút toggle; thêm state `fullscreen` + nút `Maximize`/`Minimize` trong `.chat-panel-actions` cạnh nút đóng; Escape/backdrop/link đều reset `fullscreen` trước khi đóng.
+  - `ChatAssistant.css`: `.chat-fab-face` 100%/100% (bỏ override mobile 50px); `.chat-panel-mascot` clip tròn (overflow hidden + radius 50%); `.chat-panel-actions` + `.chat-panel-action`; `.chat-panel.fullscreen` (inset:0, height 100vh / 100dvh, radius 0).
+  - `messages.ts`: i18n "Fullscreen" / "Exit fullscreen".
+- **Verify (4-step gate, ntc_react/)**: `typecheck` ✓ · `lint` ✓ · `build` ✓ · `test` **176 pass / 1 skip** ✓.
+- **Push**: commit sau → main.
+
 ## Chat mascot: căn giữa đúng + hết đè chữ header + preload sheet đầy đủ để đổi không trễ — 2026-12-25
 
 - **Yêu cầu (chủ sở hữu, kèm ảnh)**: (1) sprite mascot vẫn **nằm thấp** trong nút tròn chat, không thật sự giữa; (2) mascot **đè lên chữ** khi mở khung chat; (3) đổi mascot trong Settings **vẫn bị delay** → muốn "loading ngầm trước, nhấn là hiện liền, lưu nền sau".

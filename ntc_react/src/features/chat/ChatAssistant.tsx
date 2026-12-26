@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import { Send, X } from "lucide-react";
+import { Maximize, Minimize, Send, X } from "lucide-react";
 import {
   mascotPresetSources,
   useMascotPreference,
@@ -35,6 +35,7 @@ export function ChatAssistant() {
   );
 
   const [open, setOpen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [tip, setTip] = useState<string | null>(null);
@@ -126,7 +127,10 @@ export function ChatAssistant() {
   useEffect(() => {
     if (!open) return;
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setFullscreen(false);
+        setOpen(false);
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -226,7 +230,10 @@ export function ChatAssistant() {
       {open ? (
         <div
           className="chat-backdrop"
-          onClick={() => setOpen(false)}
+          onClick={() => {
+            setFullscreen(false);
+            setOpen(false);
+          }}
           aria-hidden="true"
         />
       ) : null}
@@ -244,7 +251,7 @@ export function ChatAssistant() {
 
       {open ? (
         <section
-          className="chat-panel"
+          className={`chat-panel${fullscreen ? " fullscreen" : ""}`}
           aria-label={tr("NoteTatCa assistant")}
         >
           <header className="chat-panel-header">
@@ -255,14 +262,27 @@ export function ChatAssistant() {
                 <small>{tr("How can I help?")}</small>
               </div>
             </div>
-            <button
-              type="button"
-              className="chat-panel-close"
-              onClick={() => setOpen(false)}
-              aria-label={tr("Close")}
-            >
-              <X size={16} />
-            </button>
+            <div className="chat-panel-actions">
+              <button
+                type="button"
+                className="chat-panel-action"
+                onClick={() => setFullscreen((v) => !v)}
+                aria-label={tr(fullscreen ? "Exit fullscreen" : "Fullscreen")}
+              >
+                {fullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
+              </button>
+              <button
+                type="button"
+                className="chat-panel-close"
+                onClick={() => {
+                  setFullscreen(false);
+                  setOpen(false);
+                }}
+                aria-label={tr("Close")}
+              >
+                <X size={16} />
+              </button>
+            </div>
           </header>
 
           <div
@@ -339,16 +359,20 @@ export function ChatAssistant() {
         </section>
       ) : null}
 
-      {/* FAB with animated mascot */}
-      <button
-        type="button"
-        className="chat-fab"
-        aria-label={tr("Open NoteTatCa assistant")}
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <span className="chat-fab-face">{renderMascot(isMobile ? 50 : 98)}</span>
-      </button>
+      {/* FAB with animated mascot. On mobile the panel is a bottom sheet, so
+          the round FAB would float over it — hide the FAB while the panel is
+          open (desktop keeps it, dimmed, as the toggle). */}
+      {!isMobile || !open ? (
+        <button
+          type="button"
+          className="chat-fab"
+          aria-label={tr("Open NoteTatCa assistant")}
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+        >
+          <span className="chat-fab-face">{renderMascot(isMobile ? 64 : 126)}</span>
+        </button>
+      ) : null}
     </>
   );
 }
