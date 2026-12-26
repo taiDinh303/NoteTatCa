@@ -4,6 +4,7 @@ import {
   mascotPresetSources,
   useMascotPreference,
 } from "../mascot/mascotPreference";
+import { useMascotFloor } from "../mascot/mascotFloor";
 import { useAuth } from "../../shared/hooks";
 import { useAccountMascot } from "../mascot/generatedMascot";
 import { t as tr, useLanguage } from "../../shared/i18n";
@@ -109,6 +110,13 @@ export function ChatAssistant() {
   }, [character, targetDirections, targetReactions, applied]);
   const directions = applied.directions;
   const reactions = applied.reactions;
+  // Round chat face fills+centers via these per-frame anchors. Presets and
+  // generated sheets resolve instantly; custom PNGs measure on first render.
+  const faceFloors = useMascotFloor(
+    directions,
+    reactions,
+    character !== "custom",
+  );
 
   // Auto-scroll
   useEffect(() => {
@@ -215,14 +223,14 @@ export function ChatAssistant() {
           size={size}
           label={tr("mascot")}
           disableSquash
-          // Round chat face: render one full cell at 1×, un-clipped, centered.
-          // The perched 2× zoom (used on note corners) is what made the chibi
-          // look "low" inside a round face.
+          // Round chat face: size the body to the face diameter and center it
+          // (ears/hats may run past the circular clip on purpose).
           centered
+          floors={faceFloors}
         />
       );
     },
-    [character, customImage, directions, reactions],
+    [character, customImage, directions, reactions, faceFloors],
   );
 
   return (

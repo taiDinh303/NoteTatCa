@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { presetAtlasAnchors } from "./presetAnchors";
 
 const centers = new Map<string, number[]>();
+const tops = new Map<string, number[]>();
 const floors = new Map<string, Promise<number[]>>();
 const resolvedFloors = new Map<string, number[]>();
 
@@ -11,6 +12,7 @@ function floor(source: string): Promise<number[]> {
   const preset = presetAtlasAnchors(source);
   if (preset) {
     centers.set(source, preset.centers);
+    tops.set(source, preset.tops ?? []);
     resolvedFloors.set(source, preset.floors);
     return Promise.resolve(preset.floors);
   }
@@ -29,6 +31,7 @@ function floor(source: string): Promise<number[]> {
         const width = Math.floor(canvas.width / 3);
         const height = Math.floor(canvas.height / 3);
         const bottoms: number[] = [];
+        const topRows: number[] = [];
         const horizontal: number[] = [];
         for (let cell = 0; cell < 9; cell++) {
           const tile = context.getImageData(
@@ -39,10 +42,12 @@ function floor(source: string): Promise<number[]> {
           );
           const anchor = mascotBodyAnchor(tile.data, width, height);
           bottoms[cell] = anchor.floor;
+          topRows[cell] = anchor.top;
           horizontal[cell] = anchor.center;
         }
         const values = Array.from({ length: 9 }, (_, i) => bottoms[i] || 1);
         centers.set(source, horizontal);
+        tops.set(source, topRows);
         resolvedFloors.set(source, values);
         resolve(values);
       } catch (error) {
@@ -70,6 +75,8 @@ export function useMascotFloor(
       max: number;
       directionsX?: number[];
       reactionsX?: number[];
+      directionsTops?: number[];
+      reactionsTops?: number[];
     };
   }>();
   useEffect(() => {
@@ -83,6 +90,8 @@ export function useMascotFloor(
             value: {
               directionsX: centers.get(directions),
               reactionsX: centers.get(reactions),
+              directionsTops: tops.get(directions),
+              reactionsTops: tops.get(reactions),
               directions: values[0],
               reactions: values[1],
               max: Math.max(...values.flat()),
@@ -107,12 +116,16 @@ export function useMascotFloor(
   }, [directions, reactions, key, enabled]);
 
   if (measured?.key === key) return measured.value;
-  const cachedDirections = resolvedFloors.get(directions) ?? presetAtlasAnchors(directions)?.floors;
-  const cachedReactions = resolvedFloors.get(reactions) ?? presetAtlasAnchors(reactions)?.floors;
+  const presetDirections = presetAtlasAnchors(directions);
+  const presetReactions = presetAtlasAnchors(reactions);
+  const cachedDirections = resolvedFloors.get(directions) ?? presetDirections?.floors;
+  const cachedReactions = resolvedFloors.get(reactions) ?? presetReactions?.floors;
   return cachedDirections && cachedReactions
     ? {
-        directionsX: centers.get(directions) ?? presetAtlasAnchors(directions)?.centers,
-        reactionsX: centers.get(reactions) ?? presetAtlasAnchors(reactions)?.centers,
+        directionsX: centers.get(directions) ?? presetDirections?.centers,
+        reactionsX: centers.get(reactions) ?? presetReactions?.centers,
+        directionsTops: tops.get(directions) ?? presetDirections?.tops,
+        reactionsTops: tops.get(reactions) ?? presetReactions?.tops,
         directions: cachedDirections,
         reactions: cachedReactions,
         max: Math.max(...cachedDirections, ...cachedReactions),

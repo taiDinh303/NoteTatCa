@@ -125,8 +125,34 @@ export type MascotPageProps = {
     max: number;
     directionsX?: number[];
     reactionsX?: number[];
+    directionsTops?: number[];
+    reactionsTops?: number[];
   };
 };
+
+/* The round chat face sizes the character's body (head→floor, ears/hats
+   included) to the face diameter and centers it, so tall ears or hats may
+   run past the circular clip while the body always fills it snugly. */
+const FACE_FILL = 1;
+
+function centeredFaceBox(
+  size: number,
+  topF: number | undefined,
+  floorF: number | undefined,
+  centerF: number | undefined,
+) {
+  const top = topF ?? 0.4;
+  const floor = floorF ?? 0.9;
+  const cx = centerF ?? 0.5;
+  const bodyH = Math.max(floor - top, 0.01);
+  const width = (FACE_FILL * size) / bodyH;
+  return {
+    left: size / 2 - cx * width,
+    top: size / 2 - ((top + floor) / 2) * width,
+    width,
+    height: width,
+  } as CSSProperties;
+}
 
 export function MascotPage(props: MascotPageProps) {
   const {
@@ -161,32 +187,35 @@ export function MascotPage(props: MascotPageProps) {
     directions,
     DIRECTIONS.indexOf(direction),
   );
-  // Centered avatars (the round chat face) must show the WHOLE character,
-  // centered, "vừa khít" but NOT clipped. The sprite layer's `backgroundSize`
-  // is 300%, so each 3x3 cell renders at exactly the artBox width. To fit a
-  // full square cell inside the face circle, the box must be ≤ the circle's
-  // inscribed square (≈0.707×size). At the old 2× zoom the cell was far
-  // bigger than the face, so the circular `overflow:hidden` kept only the
-  // chibi's upper band and clipped the body (head poking from the bottom).
-  // Use ≈0.7×size: the cell inscribes the face, the chibi fills it snugly and
-  // stays fully visible and centered. Note-corner (perched, not centered)
-  // still pins the body to its floor at artSize.
-  const centeredSize = centered ? Math.round(size * 0.7) : artSize;
-  const artBox: CSSProperties = centered
-    ? {
-        inset: "auto",
-        left: (size - centeredSize) / 2,
-        top: (size - centeredSize) / 2,
-        width: centeredSize,
-        height: centeredSize,
-      }
-    : {
-        inset: "auto",
-        left: (size - artSize) / 2,
-        top: (size - artSize) * (floors?.max ?? 0.9),
-        width: artSize,
-        height: artSize,
-      };
+  // Perched note-corner: box is the perched pixel density (artSize ≈ 2× face)
+  // and the body is pinned to its floor.
+  const perchedBox: CSSProperties = {
+    inset: "auto",
+    left: (size - artSize) / 2,
+    top: (size - artSize) * (floors?.max ?? 0.9),
+    width: artSize,
+    height: artSize,
+  };
+  // Centered round face: size the shown frame's body to the face diameter and
+  // center it. The box width differs per layer so directions and reactions
+  // each fill perfectly; tall ears/hats run past the circular clip on purpose.
+  const reactionIndex = REACTIONS.indexOf(reaction ?? "blink");
+  const directionsBox = centered
+    ? centeredFaceBox(
+        size,
+        floors?.directionsTops?.[directionFrame],
+        floors?.directions?.[directionFrame],
+        floors?.directionsX?.[directionFrame],
+      )
+    : perchedBox;
+  const reactionsBox = centered
+    ? centeredFaceBox(
+        size,
+        floors?.reactionsTops?.[reactionIndex],
+        floors?.reactions?.[reactionIndex],
+        floors?.reactionsX?.[reactionIndex],
+      )
+    : perchedBox;
 
   /* Cursor following with hysteresis + dead zone (ported from repo). */
   useEffect(() => {
@@ -352,7 +381,7 @@ export function MascotPage(props: MascotPageProps) {
           className="mascot-directions"
           style={{
             ...layer,
-            ...artBox,
+            ...directionsBox,
             backgroundImage: `url(${withMascotCacheBust(directions, cacheBust)})`,
             ...cell(directionFrame),
             transform: centered
@@ -369,7 +398,7 @@ export function MascotPage(props: MascotPageProps) {
           className="mascot-reactions"
           style={{
             ...layer,
-            ...artBox,
+            ...reactionsBox,
             backgroundImage: `url(${withMascotCacheBust(reactions, cacheBust)})`,
             ...cell(REACTIONS.indexOf(reaction ?? "blink")),
             transform: centered

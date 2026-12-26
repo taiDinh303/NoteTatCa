@@ -22,7 +22,7 @@ for (const name of names) for (const kind of ["directions", "reactions"]) {
   context.clearRect(0, 0, 1920, 1920);
   context.drawImage(image, 0, 0);
   const anchors = Array.from({ length: 9 }, (_, cell) => mascotBodyAnchor(context.getImageData(cell % 3 * 640, Math.floor(cell / 3) * 640, 640, 640).data, 640, 640));
-  atlases[key] = { sha256: createHash("sha256").update(bytes).digest("hex"), floors: anchors.map(anchor => anchor.floor), centers: anchors.map(anchor => anchor.center) };
+  atlases[key] = { sha256: createHash("sha256").update(bytes).digest("hex"), floors: anchors.map(anchor => anchor.floor), centers: anchors.map(anchor => anchor.center), tops: anchors.map(anchor => anchor.top), widths: anchors.map(anchor => anchor.width) };
   small.clearRect(0, 0, 480, 480);
   small.drawImage(atlas, 0, 0, 480, 480);
   await writeFile(resolve(directory, "previews", `${key}.webp`), preview.toBuffer("image/webp", 92));

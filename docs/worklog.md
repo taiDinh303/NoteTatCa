@@ -1,3 +1,16 @@
+## Chat mascot: fill+center — thân to vừa khít khung tròn, ở giữa, tai/mũ được vượt khung — 2026-12-26
+- **Yêu cầu (chủ sở hữu)**: mascot phải **to bằng khung tròn (khít vừa)** VÀ **ở chính tâm** — cả hai. "Nãy giờ nhỏ thì ở trung tâm; to thì mất thân/thấp." Cho phép tai/mũ **cao hơn vượt khung**.
+- **Root cause**: nhân vật là bust nằm trong ô sprite (top≈0.42, floor≈0.90 — bunny), nên căn giữa *box* ở 2× sẽ cắt thân, còn 0.7× thì nhỏ. Cần **top fraction** (đỉnh nhân vật) + **chiều cao thân (floor−top)** để: (1) size = size/(floor−top) → thân cao đúng bằng đường kính khung; (2) dịch tâm thân về tâm khung (dùng `center`, `top`, `floor` từng ô).
+- **Sửa**:
+  - `mascotAnchors.generated.json`: thêm `tops`/`widths` (9 giá trị) cho đủ 100 atlas, đo bằng Playwright + đúng CCA của `mascotBodyAnchor` (giữ nguyên `floors`/`centers`/`sha256` → test preset không sập).
+  - `scripts/build-mascot-previews.mjs`: generator giờ sinh luôn `tops`/`widths` (bền vững khi artwork đổi).
+  - `mascotBodyFloor.ts`: `mascotBodyAnchor` trả thêm `top` (early-return cũng đủ field).
+  - `mascotFloor.ts`: expose `directionsTops`/`reactionsTops` (measured + preset fallback).
+  - `presetAnchors.ts`: type thêm `tops?`/`widths?`.
+  - `MascotPage.tsx`: `centered` giờ gọi `centeredFaceBox(size, top, floor, center)` **từng layer** (directions/reactions riêng), box = (FACE_FILL×size)/(floor−top), tâm thân khớp tâm khung; tai/mũ vượt clip tròn là chủ đích. Note-corner (perched) giữ nguyên artSize + floor-pin.
+  - `ChatAssistant.tsx`: gọi `useMascotFloor(directions, reactions, character!=='custom')` và truyền `floors` (kèm tops) vào `MascotPage` centered; cả FAB lẫn panel header dùng chung.
+- **Kiểm chứng bằng mắt thật (Playwright, anchor thật của bunny/penguin/hijabi)**: TRƯỚC 0.7× = nhỏ+giữa; SAU fill+center = to khít khung tròn, ở chính tâm, đủ thân, tai thỏ/mũ hijab vượt khung đúng như yêu cầu. Ảnh: .agnes/work/mascot-fill-verify.png
+- **Gate 4 bước**: typecheck ✓ · lint ✓ · build ✓ · test **176 pass / 1 skip** ✓ (baseline giữ nguyên).
 ## Chat mascot: face căn giữa thật sự, hiện đủ thân (ô 0.7x)
 - **Sửa** `MascotPage.tsx` mode `centered`: artBox từ `size * mascotArtScale` (≈1.74x, ô to hơn mặt tròn nên clip mất thân, chỉ còn chóp đầu nhô lên đáy) sang `Math.round(size * 0.7)` — đúng nội tiếp ô vuông trong hình tròn. Chibi cân giữa ô tròn, thấy đủ thân, vừa khít mà không bị cắt; note-corner (perched, chưa centered) giữ nguyên `artSize`.
 - **Kiểm chứng bằng mắt thật**: dựng harness CSS đúng `background-size:300%` + clip tròn + sprite bunny, chụp trước/sau bằng Playwright (desktop 126 + mobile 64). TRƯỚC: thân bị cắt chỉ thấy chóp đầu; SAU: cân giữa, đủ thân. Ảnh: .agnes/work/mascot-verify.png

@@ -53,7 +53,7 @@ export function mascotBodyAnchor(
   }
   groups.sort((a, b) => b.area - a.area);
   const main = groups[0];
-  if (!main) return { floor: 1, center: 0.5, width: 0 };
+  if (!main) return { top: 0, floor: 1, center: 0.5, width: 0 };
   const cx = (main.left + main.right) / 2;
   // Some robot drawings have a real gap at the neck. Include their substantial
   // lower chest component, but never tiny detached decorative fragments.
@@ -91,6 +91,7 @@ export function mascotBodyAnchor(
     ? Math.max(...solid.map((r) => r.right - r.left + 1))
     : 0;
   return {
+    top: top / height,
     floor: (bottom + 1) / height,
     center: center / width,
     width: chestWidth / width,
