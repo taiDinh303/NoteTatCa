@@ -161,18 +161,24 @@ export function MascotPage(props: MascotPageProps) {
     directions,
     DIRECTIONS.indexOf(direction),
   );
-  // Centered avatars: render at the perched pixel density (artSize ≈ 2× face)
-  // and center it on the box. The face's circular `overflow:hidden` clips the
-  // transparent cell margins so the chibi body fills the round button ("vừa
-  // khít") instead of sitting tiny inside it. Note-corner (perched, not
-  // centered) still pins the body to its floor.
+  // Centered avatars (the round chat face) must show the WHOLE character,
+  // centered, "vừa khít" but NOT clipped. The sprite layer's `backgroundSize`
+  // is 300%, so each 3x3 cell renders at exactly the artBox width. To fit a
+  // full square cell inside the face circle, the box must be ≤ the circle's
+  // inscribed square (≈0.707×size). At the old 2× zoom the cell was far
+  // bigger than the face, so the circular `overflow:hidden` kept only the
+  // chibi's upper band and clipped the body (head poking from the bottom).
+  // Use ≈0.7×size: the cell inscribes the face, the chibi fills it snugly and
+  // stays fully visible and centered. Note-corner (perched, not centered)
+  // still pins the body to its floor at artSize.
+  const centeredSize = centered ? Math.round(size * 0.7) : artSize;
   const artBox: CSSProperties = centered
     ? {
         inset: "auto",
-        left: (size - artSize) / 2,
-        top: (size - artSize) / 2,
-        width: artSize,
-        height: artSize,
+        left: (size - centeredSize) / 2,
+        top: (size - centeredSize) / 2,
+        width: centeredSize,
+        height: centeredSize,
       }
     : {
         inset: "auto",

@@ -1,3 +1,8 @@
+## Chat mascot: face căn giữa thật sự, hiện đủ thân (ô 0.7x)
+- **Sửa** `MascotPage.tsx` mode `centered`: artBox từ `size * mascotArtScale` (≈1.74x, ô to hơn mặt tròn nên clip mất thân, chỉ còn chóp đầu nhô lên đáy) sang `Math.round(size * 0.7)` — đúng nội tiếp ô vuông trong hình tròn. Chibi cân giữa ô tròn, thấy đủ thân, vừa khít mà không bị cắt; note-corner (perched, chưa centered) giữ nguyên `artSize`.
+- **Kiểm chứng bằng mắt thật**: dựng harness CSS đúng `background-size:300%` + clip tròn + sprite bunny, chụp trước/sau bằng Playwright (desktop 126 + mobile 64). TRƯỚC: thân bị cắt chỉ thấy chóp đầu; SAU: cân giữa, đủ thân. Ảnh: .agnes/work/mascot-verify.png
+- Gate 4 bước xanh: typecheck / lint / build / test (176 passed, 1 skipped). Ngày 2026-12-26.
+
 ## Chat mascot: vừa khít ô tròn + ẩn FAB khi mở (mobile) + nút toàn màn hình — 2026-12-26
 
 - **Yêu cầu (chủ sở hữu, kèm 2 ảnh PC + mobile)**: (1) phóng to mascot cho **vừa khít** ô tròn chat; (2) mobile: khi có khung chat thì **ẩn nút tròn**, tắt khung thì hiện lại; (3) thêm nút **phóng to màn hình** cho khung chat ở cả PC và mobile.
